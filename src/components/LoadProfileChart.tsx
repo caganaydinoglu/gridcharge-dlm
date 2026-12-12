@@ -79,7 +79,7 @@ export const LoadProfileChart: React.FC<LoadProfileChartProps> = ({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-gray-900 dark:text-zinc-100">
-            24-Hour Load &amp; Transformer Headroom Profile
+            24-Hour Site Import &amp; Static Limit Profile
           </h2>
           <p className="text-xs text-gray-500 dark:text-zinc-400">
             15-minute demand intervals. Click or scrub the timeline to inspect busbar telemetry.
