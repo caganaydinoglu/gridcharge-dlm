@@ -53,10 +53,10 @@ export const GuidePanel: React.FC<GuidePanelProps> = ({
             </marker>
           </defs>
 
-          <path d="M210 90 H350" fill="none" stroke="#64748b" strokeWidth="2" markerEnd="url(#guide-arrow-grid)" />
-          <path d="M210 196 H278 V150 H350" fill="none" stroke="#56856c" strokeWidth="2" markerEnd="url(#guide-arrow-solar)" />
-          <path d="M510 104 H600 V90 H660" fill="none" stroke="#64748b" strokeWidth="2" markerEnd="url(#guide-arrow-grid)" />
-          <path d="M510 142 H600 V196 H660" fill="none" stroke="#407a9f" strokeWidth="2" markerEnd="url(#guide-arrow-load)" />
+          <path pathLength={100} className="guide-power-path guide-power-path-1" d="M210 90 H350" fill="none" stroke="#64748b" strokeWidth="2" markerEnd="url(#guide-arrow-grid)" />
+          <path pathLength={100} className="guide-power-path guide-power-path-2" d="M210 196 H278 V150 H350" fill="none" stroke="#56856c" strokeWidth="2" markerEnd="url(#guide-arrow-solar)" />
+          <path pathLength={100} className="guide-power-path guide-power-path-3" d="M510 104 H600 V90 H660" fill="none" stroke="#64748b" strokeWidth="2" markerEnd="url(#guide-arrow-grid)" />
+          <path pathLength={100} className="guide-power-path guide-power-path-4" d="M510 142 H600 V196 H660" fill="none" stroke="#407a9f" strokeWidth="2" markerEnd="url(#guide-arrow-load)" />
 
           <rect x="30" y="54" width="180" height="72" fill="none" stroke="#94a3b8" strokeWidth="1.5" />
           <text x="46" y="80" className="fill-gray-500 dark:fill-zinc-400" fontSize="12">UTILITY SUPPLY</text>

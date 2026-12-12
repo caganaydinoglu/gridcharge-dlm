@@ -18,3 +18,36 @@ input[type="range"] {
 .dark input[type="range"] {
   accent-color: #38bdf8;
 }
+
+
+@keyframes guide-power-path-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.guide-power-path {
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  animation: guide-power-path-draw 1s cubic-bezier(0.22, 0.61, 0.36, 1) both;
+}
+
+.guide-power-path-2 {
+  animation-delay: 160ms;
+}
+
+.guide-power-path-3 {
+  animation-delay: 320ms;
+}
+
+.guide-power-path-4 {
+  animation-delay: 480ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-power-path {
+    animation: none;
+    stroke-dasharray: none;
+    stroke-dashoffset: 0;
+  }
+}
