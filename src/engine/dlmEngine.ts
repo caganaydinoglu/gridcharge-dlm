@@ -551,7 +551,7 @@ function computeStrategyMetrics(
   }
 
   const peakStaticLimitUtilizationPct = (peakGridImportKw / staticImportLimitKw) * 100;
-  const exceedsStaticLimit = maxLimitExceedanceKw > 0.5;
+  const exceedsStaticLimit = maxLimitExceedanceKw > 0.01;
 
   return {
     strategy,
