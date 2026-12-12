@@ -248,7 +248,7 @@ export const LoadProfileChart: React.FC<LoadProfileChartProps> = ({
             strokeWidth="2.25"
           />
 
-          {/* TX Thermal Cap */}
+          {/* Entered static site import limit */}
           <line
             x1={pad.left}
             y1={capY}
@@ -264,7 +264,7 @@ export const LoadProfileChart: React.FC<LoadProfileChartProps> = ({
             textAnchor="end"
             className="fill-red-600 dark:fill-red-400 text-[10px] font-semibold tabular-nums"
           >
-            TX Thermal Limit: {transformerCapKw.toFixed(0)} kW
+            Entered static limit: {transformerCapKw.toFixed(0)} kW
           </text>
 
           {/* Selected Step Marker */}
