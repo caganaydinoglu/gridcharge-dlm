@@ -47,16 +47,15 @@ export const ProfileImportPanel: React.FC<ProfileImportPanelProps> = ({
   };
 
   return (
-    <section className="mt-4 rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-4 space-y-4">
-      <div>
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-700 dark:text-zinc-300">
-          Import site data
-        </h3>
-        <p className="mt-1 text-[11px] leading-relaxed text-gray-500 dark:text-zinc-400">
+    <details className="mt-4 rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
+      <summary className="cursor-pointer px-4 py-3 text-xs font-semibold text-gray-700 dark:text-zinc-300">
+        {siteProfile || vehicleSessions ? 'Measured data active · manage imports' : 'Import measured data (optional)'}
+      </summary>
+      <div className="border-t border-gray-100 dark:border-zinc-800 p-4 space-y-4">
+        <p className="text-[11px] leading-relaxed text-gray-500 dark:text-zinc-400">
           Use measured 15-minute demand, PV, tariff, and carbon data plus actual vehicle sessions.
           Files are read locally for this page session. They are not uploaded or saved.
         </p>
-      </div>
 
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
@@ -127,6 +126,7 @@ export const ProfileImportPanel: React.FC<ProfileImportPanelProps> = ({
       <p className="border-t border-gray-100 dark:border-zinc-800 pt-3 text-[10px] leading-relaxed text-gray-500 dark:text-zinc-500">
         Screening estimate only. The transformer limit remains a user-entered static assumption; this tool does not calculate transformer temperatures, protection coordination, or utility approval.
       </p>
-    </section>
+      </div>
+    </details>
   );
 };
