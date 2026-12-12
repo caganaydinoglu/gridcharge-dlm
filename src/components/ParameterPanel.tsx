@@ -123,7 +123,7 @@ export const ParameterPanel: React.FC<ParameterPanelProps> = ({ config, onChange
           onChange={(v) => update('powerFactor', v)}
         />
         <NumberInputRow
-          label="Thermal Limit (IEC)"
+          label="Static Import Limit"
           value={config.continuousLimitPct}
           unit="%"
           min={75}
@@ -217,10 +217,10 @@ export const ParameterPanel: React.FC<ParameterPanelProps> = ({ config, onChange
         />
       </div>
 
-      {/* Tariffs & CapEx */}
+      {/* Tariffs */}
       <div className="p-4 space-y-3.5">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-zinc-400">
-          Tariffs &amp; CapEx
+          Tariffs
         </h3>
         <NumberInputRow
           label="Off-Peak Rate"
@@ -239,15 +239,6 @@ export const ParameterPanel: React.FC<ParameterPanelProps> = ({ config, onChange
           max={0.55}
           step={0.01}
           onChange={(v) => update('peakRateUsd', v)}
-        />
-        <NumberInputRow
-          label="TX Upgrade Cost"
-          value={config.upgradeCostPerKvaUsd}
-          unit="$/kVA"
-          min={150}
-          max={700}
-          step={10}
-          onChange={(v) => update('upgradeCostPerKvaUsd', v)}
         />
       </div>
     </aside>
