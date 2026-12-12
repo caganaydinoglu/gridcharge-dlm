@@ -35,7 +35,7 @@ export const SiteTopologyVisual: React.FC<SiteTopologyVisualProps> = ({
       value: gridKw.toFixed(1),
       unit: 'kW',
       note: `${utilizationPct.toFixed(0)}% of entered limit`,
-      valueClass: utilizationPct > 100 ? 'text-red-600 dark:text-red-400' : '',
+      valueClass: utilizationPct > 100 ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-zinc-100',
     },
     {
       label: 'Solar output',
@@ -49,13 +49,13 @@ export const SiteTopologyVisual: React.FC<SiteTopologyVisualProps> = ({
       value: point.buildingLoadKw.toFixed(1),
       unit: 'kW',
       note: 'site demand, excluding EV charging',
-      valueClass: '',
+      valueClass: 'text-gray-900 dark:text-zinc-100',
     },
     {
       label: 'EV charging',
       value: evKw.toFixed(1),
       unit: 'kW',
-      note: `${activeBayCount} active · ${queuedBayCount} waiting / ${numChargers} ports`,
+      note: `${activeBayCount} active / ${queuedBayCount} waiting / ${numChargers} ports`,
       valueClass: 'text-sky-700 dark:text-sky-400',
     },
   ];
@@ -83,8 +83,7 @@ export const SiteTopologyVisual: React.FC<SiteTopologyVisualProps> = ({
         </button>
       </header>
 
-      {showVisual && (
-        <div id="site-power-overview">
+      <div id="site-power-overview" hidden={!showVisual}>
           <figure className="relative h-52 overflow-hidden bg-gray-100 dark:bg-zinc-900 sm:h-64 lg:h-72">
             <img
               src="./gridcharge-site-hero.webp"
@@ -103,7 +102,7 @@ export const SiteTopologyVisual: React.FC<SiteTopologyVisualProps> = ({
                 <dt className="text-[10px] font-medium uppercase tracking-wide text-gray-500 dark:text-zinc-400">
                   {metric.label}
                 </dt>
-                <dd className={`mt-1 text-xl font-semibold tabular-nums text-gray-900 dark:text-zinc-100 ${metric.valueClass}`}>
+                <dd className={`mt-1 text-xl font-semibold tabular-nums ${metric.valueClass}`}>
                   {metric.value}<span className="ml-1 text-xs font-medium">{metric.unit}</span>
                 </dd>
                 <p className="mt-1 text-[10px] leading-relaxed text-gray-500 dark:text-zinc-500">
@@ -112,8 +111,7 @@ export const SiteTopologyVisual: React.FC<SiteTopologyVisualProps> = ({
               </div>
             ))}
           </dl>
-        </div>
-      )}
+      </div>
     </section>
   );
 };
