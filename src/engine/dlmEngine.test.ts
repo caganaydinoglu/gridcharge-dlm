@@ -8,6 +8,22 @@ describe('GridCharge DLM Physics Engine', () => {
     expect(getMinPilotKw(22)).toBeCloseTo(4.16, 2);
   });
 
+  it('rejects invalid settings and imported data before calculating metrics', () => {
+    expect(() => runSimulation({ ...DEFAULT_CONFIG, transformerKva: 0 })).toThrow('Transformer rating');
+    expect(() => runSimulation({ ...DEFAULT_CONFIG, powerFactor: Number.NaN })).toThrow('finite number');
+    expect(() =>
+      runSimulation(DEFAULT_CONFIG, {
+        siteProfile: Array.from({ length: 96 }, (_, index) => ({
+          timeLabel: String(Math.floor(index / 4)).padStart(2, '0') + ':' + String((index % 4) * 15).padStart(2, '0'),
+          buildingLoadKw: index === 20 ? Number.NaN : 0,
+          solarPvKw: 0,
+          tariffUsdPerKwh: 0,
+          gridCarbonGPerKwh: 0,
+        })),
+      }),
+    ).toThrow('finite and non-negative');
+  });
+
   it('produces 96 intervals and detects uncontrolled static-limit exceedance', () => {
     const result = runSimulation(DEFAULT_CONFIG);
     expect(result.intervals).toHaveLength(96);
