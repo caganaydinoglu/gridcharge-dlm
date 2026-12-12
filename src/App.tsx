@@ -554,12 +554,18 @@ export function App() {
           </div>
           <div className="flex items-center gap-4">
             <a
+              href="./guide/"
+              className="font-medium text-gray-700 dark:text-zinc-300 hover:text-[#0F2942] dark:hover:text-white transition"
+            >
+              Engineering guide
+            </a>
+            <a
               href="https://github.com/caganaydinoglu"
               target="_blank"
               rel="noreferrer"
               className="font-medium text-gray-700 dark:text-zinc-300 hover:text-[#0F2942] dark:hover:text-white transition"
             >
-              github.com/caganaydinoglu
+              GitHub
             </a>
             <span className="text-gray-300 dark:text-zinc-700">|</span>
             <span>IEC 61851 · IEC 60076</span>
