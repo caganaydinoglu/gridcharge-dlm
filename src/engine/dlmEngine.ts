@@ -352,7 +352,6 @@ function simulateStrategy(
   const connectedByBay = new Map<number, VehicleSession>();
 
   for (let step = 0; step < 96; step++) {
-    const hour = step * 0.25;
     const buildingKw = buildingLoads[step];
     const solarKw = solarPvs[step];
 
