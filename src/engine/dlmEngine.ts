@@ -341,6 +341,8 @@ function simulateStrategy(
   totalRequested: number;
 } {
   const sessions = buildFleetSessions(config, vehicleSessions);
+  const lowestTariff = Math.min(...tariffs);
+  const tariffSpread = Math.max(...tariffs) - lowestTariff;
   const evLoads = new Array<number>(96).fill(0);
   const activeCounts = new Array<number>(96).fill(0);
   const queuedCounts = new Array<number>(96).fill(0);
@@ -416,7 +418,7 @@ function simulateStrategy(
           evLoads[step] = stepEvKw;
         } else {
           const tariff = tariffs[step];
-          const isPeakTariff = tariff >= config.peakRateUsd * 0.95;
+          const isPeakTariff = tariffSpread > 1e-9 && tariff >= lowestTariff + tariffSpread * 0.75;
 
           const ranked = [...waiting].sort((a, b) => {
             const needHrsA = (a.targetEnergyKwh - a.deliveredEnergyKwh) / (Math.min(config.chargerPowerKw, a.maxChargeKw) * config.chargerEfficiency);
@@ -571,9 +573,16 @@ function computeStrategyMetrics(
 }
 
 function validateSimulationInputs(config: SimulationConfig, inputs: SimulationInputs): void {
-  const numericConfig = Object.entries(config).filter(([, value]) => typeof value === 'number') as [string, number][];
-  for (const [name, value] of numericConfig) {
-    if (!Number.isFinite(value)) throw new Error('Simulation setting ' + name + ' must be a finite number.');
+  const numericKeys: (keyof SimulationConfig)[] = [
+    'transformerKva', 'powerFactor', 'continuousLimitPct', 'peakBuildingLoadKw', 'solarPvKwp',
+    'pvPerformanceRatio', 'numChargers', 'chargerPowerKw', 'numVehicles', 'batteryCapacityKwh',
+    'avgEnergyNeedKwh', 'chargerEfficiency', 'offPeakRateUsd', 'midPeakRateUsd', 'peakRateUsd',
+  ];
+  for (const key of numericKeys) {
+    const value = config[key];
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      throw new Error('Simulation setting ' + key + ' must be a finite number.');
+    }
   }
   if (config.transformerKva <= 0) throw new Error('Transformer rating must be greater than zero.');
   if (config.powerFactor <= 0 || config.powerFactor > 1) throw new Error('Power factor must be greater than 0 and at most 1.');
@@ -595,6 +604,7 @@ function validateSimulationInputs(config: SimulationConfig, inputs: SimulationIn
     if (inputs.siteProfile.length !== 96) throw new Error('Site profile must contain exactly 96 15-minute intervals.');
     inputs.siteProfile.forEach((point, index) => {
       const expected = formatStepTime(index);
+      if (!point || typeof point !== 'object') throw new Error('Site profile interval ' + expected + ' is invalid.');
       if (point.timeLabel !== expected) throw new Error('Site profile interval ' + (index + 1) + ' must be ' + expected + '.');
       for (const [name, value] of Object.entries(point)) {
         if (name === 'timeLabel') continue;
@@ -610,7 +620,7 @@ function validateSimulationInputs(config: SimulationConfig, inputs: SimulationIn
     const ids = new Set<string>();
     inputs.vehicleSessions.forEach((session, index) => {
       const row = index + 1;
-      if (!session.id.trim() || ids.has(session.id)) throw new Error('Vehicle session ' + row + ' must have a unique, non-empty ID.');
+      if (!session || typeof session.id !== 'string' || !session.id.trim() || ids.has(session.id)) throw new Error('Vehicle session ' + row + ' must have a unique, non-empty ID.');
       ids.add(session.id);
       const values = [session.arrivalStep, session.departureStep, session.batteryCapacityKwh, session.initialSocPct, session.energyNeedKwh, session.maxChargeKw];
       if (values.some((value) => !Number.isFinite(value))) throw new Error('Vehicle session ' + row + ' contains a non-finite value.');
