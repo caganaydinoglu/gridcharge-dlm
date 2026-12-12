@@ -7,7 +7,7 @@ export interface SimulationConfig {
   // Transformer & Grid
   transformerKva: number;
   powerFactor: number;
-  continuousLimitPct: number; // User-entered static site import limit percentage
+  staticImportLimitPct: number; // User-entered static site import limit percentage
 
   // Building Baseload
   siteType: SiteType;
@@ -43,7 +43,7 @@ export interface IntervalPoint {
   step: number; // 0..95
   timeLabel: string;
   hour: number;
-  transformerCapKw: number;
+  staticImportLimitKw: number;
   buildingLoadKw: number;
   solarPvKw: number;
   evLoadUncontrolledKw: number;
@@ -64,7 +64,7 @@ export interface StrategyMetrics {
   strategy: ControlStrategy;
   label: string;
   peakGridImportKw: number;
-  peakTransformerUtilPct: number;
+  peakStaticLimitUtilizationPct: number;
   limitExceedanceIntervals: number;
   maxLimitExceedanceKw: number;
   totalEvEnergyDeliveredKwh: number;
@@ -102,7 +102,7 @@ export interface SimulationInputs {
 
 export interface SimulationResult {
   config: SimulationConfig;
-  transformerActiveCapKw: number;
+  staticImportLimitKw: number;
   minPilotKwPerEv: number;
   intervals: IntervalPoint[];
   uncontrolled: StrategyMetrics;
@@ -113,7 +113,7 @@ export interface SimulationResult {
 export const DEFAULT_CONFIG: SimulationConfig = {
   transformerKva: 250,
   powerFactor: 0.92,
-  continuousLimitPct: 85,
+  staticImportLimitPct: 85,
   siteType: 'office',
   peakBuildingLoadKw: 135,
   solarPvKwp: 90,
@@ -328,7 +328,7 @@ function simulateStrategy(
   config: SimulationConfig,
   buildingLoads: number[],
   solarPvs: number[],
-  transformerActiveCapKw: number,
+  staticImportLimitKw: number,
   minPilotKw: number,
   tariffs: number[],
   vehicleSessions?: VehicleSessionInput[],
@@ -394,7 +394,7 @@ function simulateStrategy(
         activeCounts[step] = waiting.length;
         queuedCounts[step] = unconnectedWaitingCount;
       } else {
-        const rawHeadroomKw = Math.max(0, transformerActiveCapKw - buildingKw + solarKw);
+        const rawHeadroomKw = Math.max(0, staticImportLimitKw - buildingKw + solarKw);
 
         if (rawHeadroomKw < minPilotKw) {
           queuedCounts[step] = unconnectedWaitingCount + waiting.length;
@@ -509,7 +509,7 @@ function computeStrategyMetrics(
   strategy: ControlStrategy,
   label: string,
   config: SimulationConfig,
-  transformerActiveCapKw: number,
+  staticImportLimitKw: number,
   buildingLoads: number[],
   solarPvs: number[],
   tariffs: number[],
@@ -533,9 +533,9 @@ function computeStrategyMetrics(
     const netGridKw = Math.max(0, totalSiteDemandKw - solarPvs[step]);
 
     if (netGridKw > peakGridImportKw) peakGridImportKw = netGridKw;
-    if (netGridKw > transformerActiveCapKw + 0.01) {
+    if (netGridKw > staticImportLimitKw + 0.01) {
       limitExceedanceIntervals++;
-      maxLimitExceedanceKw = Math.max(maxLimitExceedanceKw, netGridKw - transformerActiveCapKw);
+      maxLimitExceedanceKw = Math.max(maxLimitExceedanceKw, netGridKw - staticImportLimitKw);
     }
 
     // Proportional behind-the-meter busbar allocation of Solar PV between Building and EVSEs
@@ -551,14 +551,14 @@ function computeStrategyMetrics(
     dailyCo2Kg += (evGridKw * 0.25 * carbonGPerKwh) / 1000;
   }
 
-  const peakTransformerUtilPct = (peakGridImportKw / transformerActiveCapKw) * 100;
+  const peakStaticLimitUtilizationPct = (peakGridImportKw / staticImportLimitKw) * 100;
   const exceedsStaticLimit = maxLimitExceedanceKw > 0.5;
 
   return {
     strategy,
     label,
     peakGridImportKw,
-    peakTransformerUtilPct,
+    peakStaticLimitUtilizationPct,
     limitExceedanceIntervals,
     maxLimitExceedanceKw,
     totalEvEnergyDeliveredKwh: totalDelivered,
@@ -574,7 +574,7 @@ function computeStrategyMetrics(
 
 function validateSimulationInputs(config: SimulationConfig, inputs: SimulationInputs): void {
   const numericKeys: (keyof SimulationConfig)[] = [
-    'transformerKva', 'powerFactor', 'continuousLimitPct', 'peakBuildingLoadKw', 'solarPvKwp',
+    'transformerKva', 'powerFactor', 'staticImportLimitPct', 'peakBuildingLoadKw', 'solarPvKwp',
     'pvPerformanceRatio', 'numChargers', 'chargerPowerKw', 'numVehicles', 'batteryCapacityKwh',
     'avgEnergyNeedKwh', 'chargerEfficiency', 'offPeakRateUsd', 'midPeakRateUsd', 'peakRateUsd',
   ];
@@ -586,7 +586,7 @@ function validateSimulationInputs(config: SimulationConfig, inputs: SimulationIn
   }
   if (config.transformerKva <= 0) throw new Error('Transformer rating must be greater than zero.');
   if (config.powerFactor <= 0 || config.powerFactor > 1) throw new Error('Power factor must be greater than 0 and at most 1.');
-  if (config.continuousLimitPct <= 0 || config.continuousLimitPct > 100) throw new Error('Static site import limit must be between 0 and 100%.');
+  if (config.staticImportLimitPct <= 0 || config.staticImportLimitPct > 100) throw new Error('Static site import limit must be between 0 and 100%.');
   if (config.peakBuildingLoadKw < 0 || config.solarPvKwp < 0) throw new Error('Building load and PV capacity cannot be negative.');
   if (config.pvPerformanceRatio < 0 || config.pvPerformanceRatio > 1.5) throw new Error('PV performance ratio must be between 0 and 1.5.');
   if (!Number.isInteger(config.numChargers) || config.numChargers < 1 || config.numChargers > 200) throw new Error('EVSE port count must be an integer from 1 to 200.');
@@ -639,8 +639,8 @@ function validateSimulationInputs(config: SimulationConfig, inputs: SimulationIn
 
 export function runSimulation(config: SimulationConfig, inputs: SimulationInputs = {}): SimulationResult {
   validateSimulationInputs(config, inputs);
-  const transformerActiveCapKw =
-    config.transformerKva * config.powerFactor * (config.continuousLimitPct / 100);
+  const staticImportLimitKw =
+    config.transformerKva * config.powerFactor * (config.staticImportLimitPct / 100);
   const minPilotKwPerEv = getMinPilotKw(config.chargerPowerKw);
 
   const buildingLoads: number[] = [];
@@ -663,7 +663,7 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
     config,
     buildingLoads,
     solarPvs,
-    transformerActiveCapKw,
+    staticImportLimitKw,
     minPilotKwPerEv,
     tariffs,
     inputs.vehicleSessions,
@@ -673,7 +673,7 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
     config,
     buildingLoads,
     solarPvs,
-    transformerActiveCapKw,
+    staticImportLimitKw,
     minPilotKwPerEv,
     tariffs,
     inputs.vehicleSessions,
@@ -683,7 +683,7 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
     config,
     buildingLoads,
     solarPvs,
-    transformerActiveCapKw,
+    staticImportLimitKw,
     minPilotKwPerEv,
     tariffs,
     inputs.vehicleSessions,
@@ -693,7 +693,7 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
     'uncontrolled',
     'Uncontrolled (Dumb)',
     config,
-    transformerActiveCapKw,
+    staticImportLimitKw,
     buildingLoads,
     solarPvs,
     tariffs,
@@ -707,7 +707,7 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
     'dlm_equal',
     'Equal-Share DLM',
     config,
-    transformerActiveCapKw,
+    staticImportLimitKw,
     buildingLoads,
     solarPvs,
     tariffs,
@@ -721,7 +721,7 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
     'dlm_smart',
     'Smart Solar + TOU DLM',
     config,
-    transformerActiveCapKw,
+    staticImportLimitKw,
     buildingLoads,
     solarPvs,
     tariffs,
@@ -738,7 +738,7 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
       step,
       timeLabel: inputs.siteProfile?.[step].timeLabel ?? formatStepTime(step),
       hour,
-      transformerCapKw: transformerActiveCapKw,
+      staticImportLimitKw: staticImportLimitKw,
       buildingLoadKw: buildingLoads[step],
       solarPvKw: solarPvs[step],
       evLoadUncontrolledKw: unctrl.evLoads[step],
@@ -758,7 +758,7 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
 
   return {
     config,
-    transformerActiveCapKw,
+    staticImportLimitKw,
     minPilotKwPerEv,
     intervals,
     uncontrolled: uncontrolledMetrics,
