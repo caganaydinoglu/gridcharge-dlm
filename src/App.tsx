@@ -127,7 +127,7 @@ export function App() {
     const rows = result.intervals.map((pt) =>
       [
         pt.timeLabel,
-        pt.transformerCapKw.toFixed(2),
+        pt.staticImportLimitKw.toFixed(2),
         pt.buildingLoadKw.toFixed(2),
         pt.solarPvKw.toFixed(2),
         pt.evLoadUncontrolledKw.toFixed(2),
@@ -167,13 +167,13 @@ export function App() {
       return {
         tone: 'neutral' as const,
         title: 'Modeled peak is below the entered static limit',
-        body: `${activeMetrics.label} peaks at ${activeMetrics.peakGridImportKw.toFixed(1)} kW against the entered ${result.transformerActiveCapKw.toFixed(1)} kW threshold. This comparison does not establish transformer thermal or equipment suitability.`,
+        body: `${activeMetrics.label} peaks at ${activeMetrics.peakGridImportKw.toFixed(1)} kW against the entered ${result.staticImportLimitKw.toFixed(1)} kW threshold. This comparison does not establish transformer thermal or equipment suitability.`,
       };
     }
     return {
       tone: 'neutral' as const,
       title: 'Modeled peak compared with the entered limit',
-      body: `The static model cap is ${result.transformerActiveCapKw.toFixed(0)} kW. This result does not model transformer temperature, ageing, protection, or utility-specific limits.`,
+      body: `The static model cap is ${result.staticImportLimitKw.toFixed(0)} kW. This result does not model transformer temperature, ageing, protection, or utility-specific limits.`,
     };
   })();
 
@@ -361,9 +361,9 @@ export function App() {
               Peak margin to entered limit
             </div>
             <div className="mt-1 text-2xl font-semibold tabular-nums text-gray-900 dark:text-zinc-100">
-              {result.transformerActiveCapKw - activeMetrics.peakGridImportKw >= 0
-                ? `${(result.transformerActiveCapKw - activeMetrics.peakGridImportKw).toFixed(1)} kW`
-                : `${(activeMetrics.peakGridImportKw - result.transformerActiveCapKw).toFixed(1)} kW over`}
+              {result.staticImportLimitKw - activeMetrics.peakGridImportKw >= 0
+                ? `${(result.staticImportLimitKw - activeMetrics.peakGridImportKw).toFixed(1)} kW`
+                : `${(activeMetrics.peakGridImportKw - result.staticImportLimitKw).toFixed(1)} kW over`}
             </div>
             <div className="mt-0.5 text-[11px] text-gray-500 dark:text-zinc-500">
               Static screening threshold · not a thermal rating
@@ -371,14 +371,14 @@ export function App() {
           </div>
           <div className="p-4">
             <div className="text-xs font-medium text-gray-500 dark:text-zinc-400">
-              Peak vs entered static limit
+              Peak use of entered static limit
             </div>
             <div className="mt-1 flex items-baseline gap-2 tabular-nums">
               <span className="text-2xl font-semibold text-gray-900 dark:text-zinc-100">
-                {activeMetrics.peakTransformerUtilPct.toFixed(1)}%
+                {activeMetrics.peakStaticLimitUtilizationPct.toFixed(1)}%
               </span>
               <span className="text-xs font-medium text-red-600 dark:text-red-400">
-                vs {result.uncontrolled.peakTransformerUtilPct.toFixed(0)}% unctrl
+                vs {result.uncontrolled.peakStaticLimitUtilizationPct.toFixed(0)}% unctrl
               </span>
             </div>
             <div className="mt-0.5 text-[11px] text-gray-500 dark:text-zinc-500">
@@ -444,7 +444,7 @@ export function App() {
             ) : activeTab === 'methodology' ? (
               <MethodologyPanel
                 minPilotKwPerEv={result.minPilotKwPerEv}
-                transformerActiveCapKw={result.transformerActiveCapKw}
+                staticImportLimitKw={result.staticImportLimitKw}
               />
             ) : (
               <>
@@ -472,7 +472,7 @@ export function App() {
 
                 <LoadProfileChart
                   intervals={result.intervals}
-                  transformerCapKw={result.transformerActiveCapKw}
+                  staticImportLimitKw={result.staticImportLimitKw}
                   selectedStep={selectedStep}
                   onSelectStep={setSelectedStep}
                   activeDlmView={activeDlmView}
@@ -497,7 +497,7 @@ export function App() {
                         <tr className="border-b border-gray-200 dark:border-zinc-800 text-gray-500 dark:text-zinc-400">
                           <th className="py-2 pr-3 font-medium">Strategy</th>
                           <th className="px-2 py-2 font-medium">Peak Grid</th>
-                          <th className="px-2 py-2 font-medium">TX Util</th>
+                          <th className="px-2 py-2 font-medium">Limit use</th>
                           <th className="px-2 py-2 font-medium">Limit exceedance</th>
                           <th className="px-2 py-2 font-medium">Delivered</th>
                           <th className="px-2 py-2 font-medium">Solar→EV</th>
@@ -525,7 +525,7 @@ export function App() {
                                     : 'text-sky-700 dark:text-sky-400'
                                 }`}
                               >
-                                {s.peakTransformerUtilPct.toFixed(1)}%
+                                {s.peakStaticLimitUtilizationPct.toFixed(1)}%
                               </td>
                               <td className="px-2 py-2.5">
                                 {s.limitExceedanceIntervals > 0 ? (
