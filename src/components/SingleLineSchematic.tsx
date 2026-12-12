@@ -148,7 +148,7 @@ export const SingleLineSchematic: React.FC<SingleLineSchematicProps> = ({
           </div>
         </div>
 
-        {/* Animated Busbar Node */}
+        {/* Busbar Node */}
         <div className="md:col-span-1 flex flex-col items-center justify-center py-1">
           <div className="hidden md:flex flex-col items-center">
             <span className="text-[10px] font-medium text-sky-600 dark:text-sky-400">400V</span>
@@ -173,7 +173,7 @@ export const SingleLineSchematic: React.FC<SingleLineSchematicProps> = ({
                 strokeWidth="3"
                 strokeDasharray="6 10"
                 strokeLinecap="round"
-                className="text-sky-500 animate-grid-flow"
+                className="text-sky-500"
               />
             </svg>
             <span className="text-[10px] font-medium text-gray-400 dark:text-zinc-500">BUS</span>
