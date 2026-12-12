@@ -7,7 +7,7 @@ export interface SimulationConfig {
   // Transformer & Grid
   transformerKva: number;
   powerFactor: number;
-  continuousLimitPct: number; // IEC 60076 / NEC continuous thermal derating
+  continuousLimitPct: number; // User-entered static site import limit percentage
 
   // Building Baseload
   siteType: SiteType;
@@ -26,11 +26,10 @@ export interface SimulationConfig {
   avgEnergyNeedKwh: number;
   chargerEfficiency: number;
 
-  // Tariffs & CapEx
+  // Tariffs
   offPeakRateUsd: number;
   midPeakRateUsd: number;
   peakRateUsd: number;
-  upgradeCostPerKvaUsd: number;
 }
 
 export interface BaySnapshot {
@@ -66,8 +65,8 @@ export interface StrategyMetrics {
   label: string;
   peakGridImportKw: number;
   peakTransformerUtilPct: number;
-  overloadIntervals: number;
-  maxOverloadKw: number;
+  limitExceedanceIntervals: number;
+  maxLimitExceedanceKw: number;
   totalEvEnergyDeliveredKwh: number;
   totalEvEnergyRequestedKwh: number;
   fulfillmentPct: number;
@@ -75,9 +74,7 @@ export interface StrategyMetrics {
   solarSelfConsumptionPct: number;
   dailyEnergyCostUsd: number;
   dailyCo2Kg: number;
-  requiresTransformerUpgrade: boolean;
-  requiredUpgradeKva: number;
-  avoidedCapexUsd: number;
+  exceedsStaticLimit: boolean;
 }
 
 export interface SiteProfilePoint {
@@ -131,7 +128,6 @@ export const DEFAULT_CONFIG: SimulationConfig = {
   offPeakRateUsd: 0.09,
   midPeakRateUsd: 0.16,
   peakRateUsd: 0.28,
-  upgradeCostPerKvaUsd: 380,
 };
 
 export const SITE_PRESETS: Record<
@@ -519,11 +515,10 @@ function computeStrategyMetrics(
   evLoads: number[],
   totalDelivered: number,
   totalRequested: number,
-  uncontrolledUpgradeKva: number,
 ): StrategyMetrics {
   let peakGridImportKw = 0;
-  let overloadIntervals = 0;
-  let maxOverloadKw = 0;
+  let limitExceedanceIntervals = 0;
+  let maxLimitExceedanceKw = 0;
   let solarToEvKwh = 0;
   let totalSolarKwh = 0;
   let dailyEnergyCostUsd = 0;
@@ -537,8 +532,8 @@ function computeStrategyMetrics(
 
     if (netGridKw > peakGridImportKw) peakGridImportKw = netGridKw;
     if (netGridKw > transformerActiveCapKw + 0.01) {
-      overloadIntervals++;
-      maxOverloadKw = Math.max(maxOverloadKw, netGridKw - transformerActiveCapKw);
+      limitExceedanceIntervals++;
+      maxLimitExceedanceKw = Math.max(maxLimitExceedanceKw, netGridKw - transformerActiveCapKw);
     }
 
     // Proportional behind-the-meter busbar allocation of Solar PV between Building and EVSEs
@@ -555,23 +550,15 @@ function computeStrategyMetrics(
   }
 
   const peakTransformerUtilPct = (peakGridImportKw / transformerActiveCapKw) * 100;
-  const requiresTransformerUpgrade = maxOverloadKw > 0.5;
-  const requiredUpgradeKva = requiresTransformerUpgrade
-    ? Math.ceil(maxOverloadKw / (config.powerFactor * (config.continuousLimitPct / 100)))
-    : 0;
-
-  const avoidedCapexUsd =
-    strategy === 'uncontrolled'
-      ? 0
-      : Math.max(0, uncontrolledUpgradeKva - requiredUpgradeKva) * config.upgradeCostPerKvaUsd;
+  const exceedsStaticLimit = maxLimitExceedanceKw > 0.5;
 
   return {
     strategy,
     label,
     peakGridImportKw,
     peakTransformerUtilPct,
-    overloadIntervals,
-    maxOverloadKw,
+    limitExceedanceIntervals,
+    maxLimitExceedanceKw,
     totalEvEnergyDeliveredKwh: totalDelivered,
     totalEvEnergyRequestedKwh: totalRequested,
     fulfillmentPct: totalRequested > 0 ? (totalDelivered / totalRequested) * 100 : 100,
@@ -579,9 +566,7 @@ function computeStrategyMetrics(
     solarSelfConsumptionPct: totalSolarKwh > 0 ? Math.min(100, (solarToEvKwh / totalSolarKwh) * 100) : 0,
     dailyEnergyCostUsd,
     dailyCo2Kg,
-    requiresTransformerUpgrade,
-    requiredUpgradeKva,
-    avoidedCapexUsd,
+    exceedsStaticLimit,
   };
 }
 
@@ -651,7 +636,6 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
     unctrl.evLoads,
     unctrl.totalDelivered,
     unctrl.totalRequested,
-    0,
   );
 
   const dlmEqualMetrics = computeStrategyMetrics(
@@ -666,7 +650,6 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
     dlmEq.evLoads,
     dlmEq.totalDelivered,
     dlmEq.totalRequested,
-    uncontrolledMetrics.requiredUpgradeKva,
   );
 
   const dlmSmartMetrics = computeStrategyMetrics(
@@ -681,7 +664,6 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
     dlmSm.evLoads,
     dlmSm.totalDelivered,
     dlmSm.totalRequested,
-    uncontrolledMetrics.requiredUpgradeKva,
   );
 
   const intervals: IntervalPoint[] = [];
