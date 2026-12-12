@@ -5,9 +5,12 @@ import {
   runSimulation,
   SimulationConfig,
   StrategyMetrics,
+  SiteProfilePoint,
+  VehicleSessionInput,
 } from './engine/dlmEngine';
 import { LoadProfileChart } from './components/LoadProfileChart';
 import { ParameterPanel } from './components/ParameterPanel';
+import { ProfileImportPanel } from './components/ProfileImportPanel';
 import { MethodologyPanel } from './components/MethodologyPanel';
 import { SingleLineSchematic } from './components/SingleLineSchematic';
 
@@ -15,6 +18,8 @@ type ActiveTab = 'overview' | 'bays' | 'methodology';
 
 export function App() {
   const [config, setConfig] = useState<SimulationConfig>(DEFAULT_CONFIG);
+  const [siteProfile, setSiteProfile] = useState<SiteProfilePoint[] | null>(null);
+  const [vehicleSessions, setVehicleSessions] = useState<VehicleSessionInput[] | null>(null);
   const [activeDlmView, setActiveDlmView] = useState<'dlm_smart' | 'dlm_equal'>('dlm_smart');
   const [selectedStep, setSelectedStep] = useState<number>(40); // 10:00 AM
   const [activeTab, setActiveTab] = useState<ActiveTab>('overview');
@@ -35,7 +40,10 @@ export function App() {
     }
   }, [isDark]);
 
-  const result = useMemo(() => runSimulation(config), [config]);
+  const result = useMemo(
+    () => runSimulation(config, { siteProfile: siteProfile ?? undefined, vehicleSessions: vehicleSessions ?? undefined }),
+    [config, siteProfile, vehicleSessions],
+  );
 
   const applyScenario = (preset: 'overloaded_office' | 'night_residential' | 'solar_fleet') => {
     if (preset === 'overloaded_office') {
@@ -134,21 +142,21 @@ export function App() {
     if (activeMetrics.fulfillmentPct < 95) {
       return {
         tone: 'warn' as const,
-        title: 'Capacity Bottleneck Detected',
-        body: `Under current constraints, ${activeMetrics.label} delivers ${activeMetrics.fulfillmentPct.toFixed(1)}% of requested fleet energy before departure. Consider increasing transformer rating (+25 kVA) or adding Solar PV capacity.`,
+        title: 'Requested energy not fully delivered in this scenario',
+        body: `${activeMetrics.label} delivers ${activeMetrics.fulfillmentPct.toFixed(1)}% of requested energy by the modeled departures. Check arrival/departure windows, port count, power limits, and imported site inputs.`,
       };
     }
     if (result.uncontrolled.requiresTransformerUpgrade && !activeMetrics.requiresTransformerUpgrade) {
       return {
-        tone: 'pass' as const,
-        title: 'Feasible Without Transformer Upgrade',
-        body: `${activeMetrics.label} reduces peak transformer loading from ${result.uncontrolled.peakTransformerUtilPct.toFixed(1)}% (${result.uncontrolled.peakGridImportKw.toFixed(1)} kW) to ${activeMetrics.peakTransformerUtilPct.toFixed(1)}% (${activeMetrics.peakGridImportKw.toFixed(1)} kW), avoiding a +${result.uncontrolled.requiredUpgradeKva} kVA upgrade ($${activeMetrics.avoidedCapexUsd.toLocaleString('en-US')} CapEx saved) with ${activeMetrics.fulfillmentPct.toFixed(1)}% fleet fulfillment.`,
+        tone: 'neutral' as const,
+        title: 'Below the entered static limit in this scenario',
+        body: `${activeMetrics.label} lowers modeled peak grid demand from ${result.uncontrolled.peakGridImportKw.toFixed(1)} kW to ${activeMetrics.peakGridImportKw.toFixed(1)} kW. The displayed upgrade-cost difference is a screening estimate from the entered $/kVA assumption, not a quote or engineering approval.`,
       };
     }
     return {
       tone: 'neutral' as const,
-      title: 'Site Operating Within Thermal Rating',
-      body: `Both uncontrolled and DLM-managed charging remain within the ${result.transformerActiveCapKw.toFixed(0)} kW transformer cap. ${activeMetrics.label} shifts ${activeMetrics.solarToEvKwh.toFixed(0)} kWh of Solar PV to EVs ($${activeMetrics.dailyEnergyCostUsd.toFixed(2)}/day).`,
+      title: 'Modeled peak compared with the entered limit',
+      body: `The static model cap is ${result.transformerActiveCapKw.toFixed(0)} kW. This result does not model transformer temperature, ageing, protection, or utility-specific limits.`,
     };
   })();
 
@@ -277,11 +285,15 @@ export function App() {
           <span className="opacity-90">{engineeringVerdict.body}</span>
         </section>
 
+        <div className="rounded-md border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/20 px-4 py-2.5 text-[11px] leading-relaxed text-amber-950 dark:text-amber-200">
+          Screening estimate · {siteProfile ? 'measured 15-minute site profile' : 'synthetic archetype site profile'} · {vehicleSessions ? vehicleSessions.length + ' imported vehicle sessions' : config.numVehicles + ' modeled vehicle sessions'} · Static transformer limit; validate designs with site and utility data.
+        </div>
+
         {/* Unified Horizontal Summary Strip */}
         <section className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-gray-200 dark:divide-zinc-800">
           <div className="p-4">
             <div className="text-xs font-medium text-gray-500 dark:text-zinc-400">
-              Avoided TX Upgrade CapEx
+              Modeled upgrade-cost difference
             </div>
             <div className="mt-1 text-2xl font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
               ${activeMetrics.avoidedCapexUsd.toLocaleString('en-US')}
@@ -289,7 +301,7 @@ export function App() {
             <div className="mt-0.5 text-[11px] text-gray-500 dark:text-zinc-500">
               {result.uncontrolled.requiresTransformerUpgrade
                 ? `Uncontrolled requires +${result.uncontrolled.requiredUpgradeKva} kVA`
-                : 'Within existing transformer rating'}
+                : 'Below the entered static limit'}
             </div>
           </div>
 
@@ -307,7 +319,7 @@ export function App() {
             </div>
             <div className="mt-0.5 text-[11px] text-gray-500 dark:text-zinc-500">
               {activeMetrics.overloadIntervals === 0
-                ? '0 thermal limit violations'
+                ? '0 modeled cap exceedances'
                 : `${activeMetrics.overloadIntervals} overload intervals`}
             </div>
           </div>
@@ -347,6 +359,12 @@ export function App() {
         <div className="grid gap-5 lg:grid-cols-12">
           <div className="lg:col-span-3 print:hidden">
             <ParameterPanel config={config} onChange={setConfig} />
+            <ProfileImportPanel
+              siteProfile={siteProfile}
+              vehicleSessions={vehicleSessions}
+              onSiteProfileChange={setSiteProfile}
+              onVehicleSessionsChange={setVehicleSessions}
+            />
           </div>
 
           <div className="space-y-5 lg:col-span-9 print:col-span-12">
@@ -384,7 +402,7 @@ export function App() {
                       Control Strategy Comparison
                     </h2>
                     <span className="text-xs tabular-nums text-gray-500 dark:text-zinc-400">
-                      IEC 61851 6 A Pilot Floor: {result.minPilotKwPerEv.toFixed(2)} kW/EV
+                      IEC 61851 6 A reference: {result.minPilotKwPerEv.toFixed(2)} kW/EV
                     </span>
                   </div>
 
@@ -399,7 +417,7 @@ export function App() {
                           <th className="px-2 py-2 font-medium">Delivered</th>
                           <th className="px-2 py-2 font-medium">Solar→EV</th>
                           <th className="px-2 py-2 font-medium">Cost/Day</th>
-                          <th className="pl-2 py-2 font-medium text-right">Avoided CapEx</th>
+                          <th className="pl-2 py-2 font-medium text-right">Modeled CapEx Δ</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100 dark:divide-zinc-800/80 tabular-nums">
@@ -432,7 +450,7 @@ export function App() {
                                   </span>
                                 ) : (
                                   <span className="rounded bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
-                                    0 (Safe)
+                                    0 exceedances
                                   </span>
                                 )}
                               </td>
