@@ -35,8 +35,8 @@ describe('GridCharge DLM Physics Engine', () => {
     const result = runSimulation(DEFAULT_CONFIG);
     expect(result.dlmEqual.limitExceedanceIntervals).toBe(0);
     expect(result.dlmSmart.limitExceedanceIntervals).toBe(0);
-    expect(result.dlmEqual.peakGridImportKw).toBeLessThanOrEqual(result.transformerActiveCapKw + 0.05);
-    expect(result.dlmSmart.peakGridImportKw).toBeLessThanOrEqual(result.transformerActiveCapKw + 0.05);
+    expect(result.dlmEqual.peakGridImportKw).toBeLessThanOrEqual(result.staticImportLimitKw + 0.05);
+    expect(result.dlmSmart.peakGridImportKw).toBeLessThanOrEqual(result.staticImportLimitKw + 0.05);
   });
 
   it('keeps controlled charging below the static threshold in the default scenario', () => {
