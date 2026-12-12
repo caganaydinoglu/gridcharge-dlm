@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Elektrikli Araç Şarj Yük Yönetimi: Saha Tarama Rehberi | GridCharge DLM</title>
+    <meta
+      name="description"
+      content="Elektrikli araç şarj yük yönetimi, trafo sınırı ve 15 dakikalık saha verileriyle tepe talep taraması için mühendislik odaklı pratik rehber."
+    />
+    <link rel="canonical" href="https://caganaydinoglu.github.io/gridcharge-dlm/tr/rehber/" />
+    <link rel="alternate" hreflang="en" href="https://caganaydinoglu.github.io/gridcharge-dlm/guide/" />
+    <link rel="alternate" hreflang="tr" href="https://caganaydinoglu.github.io/gridcharge-dlm/tr/rehber/" />
+    <link rel="alternate" hreflang="x-default" href="https://caganaydinoglu.github.io/gridcharge-dlm/guide/" />
+    <link rel="icon" type="image/svg+xml" href="../../favicon.svg" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="Elektrikli Araç Şarj Yük Yönetimi: Saha Tarama Rehberi" />
+    <meta property="og:description" content="Şarj stratejilerini bina talebi, güneş üretimi ve girilen trafo sınırıyla karşılaştırın." />
+    <meta property="og:url" content="https://caganaydinoglu.github.io/gridcharge-dlm/tr/rehber/" />
+    <meta property="og:image" content="https://caganaydinoglu.github.io/gridcharge-dlm/gridcharge-site-hero.webp" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "TechArticle",
+        "headline": "Elektrikli Araç Şarj Yük Yönetimi: Saha Tarama Rehberi",
+        "description": "Elektrikli araç şarjının saha talebi ve girilen trafo sınırıyla karşılaştırılmasına yönelik pratik mühendislik rehberi.",
+        "datePublished": "2026-12-13",
+        "dateModified": "2026-12-13",
+        "inLanguage": "tr",
+        "mainEntityOfPage": "https://caganaydinoglu.github.io/gridcharge-dlm/tr/rehber/",
+        "image": "https://caganaydinoglu.github.io/gridcharge-dlm/gridcharge-site-hero.webp",
+        "about": [
+          { "@type": "Thing", "name": "Elektrikli araç şarj yük yönetimi" },
+          { "@type": "Thing", "name": "Trafo yüklenmesi" },
+          { "@type": "Thing", "name": "Ticari güneş enerjisi" }
+        ]
+      }
+    </script>
+    <style>
+      :root { color-scheme: light; --ink:#18212b; --muted:#536170; --line:#d8dee5; --blue:#174f75; --paper:#fff; --wash:#f4f7f9; }
+      * { box-sizing:border-box; }
+      body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif; }
+      header, main, footer { width:min(100% - 40px, 860px); margin-inline:auto; }
+      header { padding:22px 0; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:16px; }
+      header a, footer a { color:var(--blue); text-decoration:none; }
+      header a:hover, footer a:hover { text-decoration:underline; }
+      main { padding:42px 0 64px; }
+      h1 { max-width:760px; font-size:clamp(2rem,5vw,3rem); line-height:1.12; letter-spacing:-.035em; }
+      h2 { margin-top:2.3em; font-size:1.35rem; line-height:1.3; }
+      h3 { margin-top:1.5em; font-size:1.05rem; }
+      p, li { color:var(--muted); }
+      a { color:var(--blue); }
+      .lede { max-width:740px; font-size:1.15rem; }
+      .equation { overflow-x:auto; padding:15px 18px; border-left:3px solid var(--blue); background:var(--wash); color:var(--ink); font:600 1rem/1.5 ui-monospace,SFMono-Regular,monospace; }
+      table { border-collapse:collapse; width:100%; font-size:.92rem; }
+      th, td { text-align:left; vertical-align:top; padding:12px 10px; border-bottom:1px solid var(--line); }
+      th { color:var(--ink); }
+      td { color:var(--muted); }
+      .cta { display:inline-block; margin:12px 12px 0 0; padding:10px 15px; background:var(--blue); color:#fff; text-decoration:none; }
+      .cta.secondary { background:transparent; color:var(--blue); border:1px solid var(--line); }
+      footer { padding:20px 0 36px; border-top:1px solid var(--line); font-size:.9rem; }
+      @media(max-width:600px) { header,main,footer { width:min(100% - 28px,860px); } th,td { padding:9px 6px; } }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a href="../../" aria-label="GridCharge DLM ana sayfa"><strong>CGN Engineering</strong> / GridCharge DLM</a>
+      <nav aria-label="Language"><a href="../../guide/" lang="en">English</a></nav>
+    </header>
+    <main>
+      <article>
+        <h1>Elektrikli araç şarj yük yönetimi: saha taraması için pratik rehber</h1>
+        <p class="lede">
+          Elektrikli araç şarjı, bir binanın elektrik talebine zamana bağlı yeni bir yük ekler.
+          Bu rehber, GridCharge DLM'nin şarj programlarını saha talebi, güneş üretimi ve
+          mühendisin girdiği trafo sınırıyla nasıl karşılaştırdığını açıklar.
+        </p>
+
+        <h2>Dinamik yük yönetimi (DLM) nedir?</h2>
+        <p>
+          Dinamik yük yönetimi, elektrikli araç şarj ekipmanının (EVSE) sahada mevcut olan kapasiteyi
+          zaman içinde kullanacak şekilde planlanmasıdır. Bir kontrol sistemi bağlı araçların şarj
+          gücünü azaltabilir, erteleyebilir veya araçlar arasında paylaştırabilir. GridCharge DLM
+          bir planlama simülasyonudur; gerçek şarj cihazlarına komut göndermez.
+        </p>
+
+        <h2>Saha tarama modeli nasıl çalışır?</h2>
+        <p>
+          Model bir günü 15 dakikalık 96 aralığa böler. Her aralıkta bina talebi, güneş PV üretimi
+          ve EV şarjını birleştirerek şebekeden çekilen gücü tahmin eder:
+        </p>
+        <p class="equation">Şebeke çekişi = max(0, bina yükü + EV yükü − güneş üretimi)</p>
+        <p>
+          Girilen trafo sınırı; anma kVA değeri × güç faktörü × seçilen limit yüzdesiyle hesaplanan
+          sabit bir aktif güç (kW) eşiğidir. Trafo sıcaklığını veya termal yaşlanmayı hesaplamaz.
+        </p>
+
+        <h2>Üç şarj stratejisi</h2>
+        <table>
+          <thead><tr><th>Senaryo</th><th>Şarj planı</th><th>Karşılaştırma amacı</th></tr></thead>
+          <tbody>
+            <tr><th>Kontrolsüz</th><td>Bağlı araçlar, araç ve port güç sınırlarına kadar güç ister.</td><td>Yüklerin aynı zamana denk geldiği referans durum.</td></tr>
+            <tr><th>Eşit paylaşımlı DLM</th><td>Mevcut kapasite, şarja uygun bağlı araçlara paylaştırılır.</td><td>Basit bir yük paylaşımı karşılaştırması.</td></tr>
+            <tr><th>Akıllı Güneş + TOU</th><td>Sezgisel algoritma kalkış aciliyetini, PV'yi ve zaman tarifesini dikkate alır.</td><td>Senaryo karşılaştırmasıdır; optimize edilmiş kontrolcü değildir.</td></tr>
+          </tbody>
+        </table>
+
+        <h2>Mühendis hangi verileri hazırlamalı?</h2>
+        <ul>
+          <li>Trafo anma gücü, güç faktörü ve karşılaştırılacak statik tarama limiti.</li>
+          <li>15 dakikalık bina talebi, güneş PV üretimi, tarife ve şebeke karbon yoğunluğu profili.</li>
+          <li>Her araç seansı için geliş/kalkış saati, batarya kapasitesi, başlangıç doluluğu, istenen enerji ve azami şarj gücü.</li>
+          <li>Kurulu EVSE port sayısı ve port başına güç.</li>
+        </ul>
+        <p>
+          Veri içe aktarılmadığında araç, bina, PV, tarife ve karbon için örnek sentetik profiller kullanır.
+          CSV dosyaları tarayıcıda okunur; sunucuya yüklenmez ve kaydedilmez.
+        </p>
+
+        <h2>Sonuçlar nasıl okunmalı?</h2>
+        <ul>
+          <li><strong>Tepe şebeke çekişi:</strong> gün içindeki en yüksek modellenmiş saha talebi.</li>
+          <li><strong>Sağlanan enerji:</strong> her araç ayrılmadan önce istenen enerjinin ne kadarının verildiği.</li>
+          <li><strong>Bekleyen araçlar:</strong> boş port veya yeterli modellenmiş elektrik kapasitesi bekleyen araçlar.</li>
+          <li><strong>Şarj maliyeti:</strong> yalnızca EV enerji maliyeti; talep bedeli ve bina faturası dahil değildir.</li>
+        </ul>
+
+        <h2>Önemli mühendislik sınırları</h2>
+        <p>
+          Bu araç bir tarama tahmini sunar; trafo termik yüklenme, koruma koordinasyonu, bağlantı
+          başvurusu, yapım projesi veya dağıtım şirketi onayı değildir. Sargı sıcak nokta sıcaklığını,
+          ortam sıcaklığının etkisini, faz dengesizliğini, gerilim düşümünü veya koruma ekipmanını
+          hesaplamaz. Gerçek ekipman kararlarını ölçülmüş veriler ve yetkin mühendis incelemesiyle doğrulayın.
+        </p>
+        <p>
+          IEC 60076-7, <a href="https://webstore.iec.ch/en/publication/34351" rel="noopener">mineral yağlı trafolarda</a>
+          sıcaklık ve termal yaşlanma konularını ele alır. Dağıtım ağı çalışmaları için EPRI'nin
+          <a href="https://opendss.epri.com/opendss_documentation.html" rel="noopener">OpenDSS belgeleri</a>
+          zaman serili güç akışı özelliklerini açıklar.
+        </p>
+
+        <h2>Sık sorulan sorular</h2>
+        <h3>GridCharge DLM trafo sıcaklığını hesaplıyor mu?</h3>
+        <p>Hayır. Senaryoda girilen sabit kW sınırını kullanır; termik yüklenme hesabı olarak değerlendirilmemelidir.</p>
+        <h3>Uygulama şarj cihazlarını kontrol ediyor mu?</h3>
+        <p>Hayır. Şarj programlarını simüle eder; canlı sayaç, şarj cihazı veya dağıtım şirketi bağlantısı yoktur.</p>
+        <h3>Ölçülmüş saha verisi kullanılabilir mi?</h3>
+        <p>Evet. Uygulama bir günlük 96 satırlık 15 dakikalık saha profili ve araç seansları CSV dosyası kabul eder.</p>
+
+        <p>
+          <a class="cta" href="../../">GridCharge DLM tarama aracını aç</a>
+          <a class="cta secondary" href="https://github.com/caganaydinoglu/gridcharge-dlm">Kaynak kodunu ve model sınırlarını incele</a>
+        </p>
+      </article>
+    </main>
+    <footer>
+      GridCharge DLM, CGN Engineering tarafından geliştirilen açık bir mühendislik tarama projesidir.
+      <a href="../../guide/">English guide</a>
+    </footer>
+  </body>
+</html>
