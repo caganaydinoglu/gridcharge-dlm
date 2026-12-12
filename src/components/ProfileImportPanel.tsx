@@ -54,7 +54,7 @@ export const ProfileImportPanel: React.FC<ProfileImportPanelProps> = ({
         </h3>
         <p className="mt-1 text-[11px] leading-relaxed text-gray-500 dark:text-zinc-400">
           Use measured 15-minute demand, PV, tariff, and carbon data plus actual vehicle sessions.
-          Imported files stay in this browser and are not uploaded.
+          Files are read locally for this page session. They are not uploaded or saved.
         </p>
       </div>
 
