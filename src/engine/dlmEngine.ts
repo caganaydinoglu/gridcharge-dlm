@@ -626,6 +626,8 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
     solarPvs,
     transformerActiveCapKw,
     minPilotKwPerEv,
+    tariffs,
+    inputs.vehicleSessions,
   );
   const dlmSm = simulateStrategy(
     'dlm_smart',
@@ -634,6 +636,8 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
     solarPvs,
     transformerActiveCapKw,
     minPilotKwPerEv,
+    tariffs,
+    inputs.vehicleSessions,
   );
 
   const uncontrolledMetrics = computeStrategyMetrics(
