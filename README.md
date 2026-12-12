@@ -1,42 +1,66 @@
-# GridCharge Studio
+# GridCharge DLM Screening Studio
 
-**Zero-backend EV Dynamic Load Management (DLM) & Solar-Integrated Transformer Feasibility Studio.**
+A browser-based **scenario screening tool** for EV charging load management. Compare uncontrolled charging, equal-share dynamic load management, and a solar/TOU-aware dispatch heuristic against a user-entered site limit.
 
-Built for mechanical, electrical, and energy systems engineers evaluating whether an existing building transformer can support EV charging infrastructure without an expensive switchgear/transformer upgrade.
+The default scenario uses illustrative building, solar, tariff, carbon, and vehicle profiles. For a site-specific screening run, import your own 15-minute site profile and vehicle sessions from CSV. Imported files are parsed locally in the browser; the app does not upload or store them.
 
----
+## What it models
 
-## The Real-World Engineering Problem
+- 96 daily 15-minute intervals
+- Building demand, PV output, energy price, and grid carbon intensity
+- Vehicle arrival/departure, initial state of charge, energy requested, battery capacity, and vehicle charge-power limit
+- Installed EVSE port count and selected port rating; vehicles wait when all ports are occupied
+- Uncontrolled, equal-share, and least-laxity-first/TOU charging comparisons
+- Estimated energy delivery, grid import, PV allocation, charging energy cost, and an input-based upgrade-cost delta
+- CSV export of interval results
 
-Multi-unit residential buildings, corporate workplaces, and commercial fleets installing 10–40 EV chargers frequently hit **transformer capacity limits**. Upgrading a utility transformer and main switchgear is expensive (\$300–\$600/kVA) and takes months of permitting—even though most parked EVs dwell for 4–12 hours.
+## Use measured inputs
 
-**GridCharge Studio** models 96 daily 15-minute intervals to compare:
-1. **Uncontrolled (Dumb) Charging** — Immediate full-rate charging upon arrival, quantifying exact transformer overload intervals and required kVA upgrade.
-2. **Equal-Share DLM** — Real-time power sharing behind the meter, respecting transformer continuous thermal limits and the **IEC 61851 6 A minimum pilot current** floor.
-3. **Smart Solar + TOU DLM** — **Least-Laxity-First (LLF)** scheduling that prioritizes urgent departures, maximizes behind-the-meter Solar PV self-consumption, and defers non-urgent charging out of peak utility tariff windows.
+Open the **Import site data** panel and download either template.
 
----
+### Site profile
 
-## Engineering Models & Standards
+Provide exactly 96 rows in chronological 15-minute order. Use local site clock time from 00:00 through 23:45.
 
-- **IEC 60076 / NEC Continuous Thermal Derating:**
-  $$P_{\text{cap}} = S_{\text{tx}} \times \cos(\varphi) \times \text{ContinuousLimit\%}$$
-- **IEC 61851 6 A Minimum Pilot Signal:** Enforces 1.38 kW (1-phase 230 V) or 4.16 kW (3-phase 400 V) minimum allocation per active EV; excess vehicles are queued/rotated rather than under-supplied.
-- **CC-CV Acceptance Taper:** Models battery charging acceptance taper above 80% SoC down to 25% of rated EVSE power, plus 90% AC-to-DC onboard charger efficiency.
-- **15-Minute Utility Demand Resolution:** 96 intervals/day with Time-of-Use (TOU) tariff tiers, hourly grid carbon intensity ($g\text{CO}_2/\text{kWh}$), and full **CSV telemetry export**.
+~~~csv
+time,building_kw,solar_kw,tariff_usd_per_kwh,carbon_g_per_kwh
+00:00,92,0,0.09,420
+00:15,90,0,0.09,420
+~~~
 
----
+All numeric fields must be finite and non-negative. The profile replaces the modeled building load, PV, tariff, and carbon series.
 
-## Tech Stack
+### Vehicle sessions
 
-- **TypeScript + React 19 + Vite + Tailwind CSS v4**
-- **Vitest** for physics engine unit tests
+Use one row per vehicle session. Arrival and departure must land on 15-minute boundaries. A departure earlier than arrival means the vehicle leaves the following day. energy_need_kwh is energy requested by the battery; max_charge_kw is the vehicle's AC charge-power limit. The selected EVSE port rating limits it further.
 
-## Local Development
+~~~csv
+id,arrival,departure,battery_kwh,initial_soc_pct,energy_need_kwh,max_charge_kw
+EV-001,08:00,17:00,65,35,32,11
+EV-002,08:15,16:30,60,25,28,7.4
+~~~
 
-```bash
+A session stays connected to a port until its departure time, even if it finishes charging early. Sessions that arrive while all ports are occupied wait. The port count comes from the EVSE & Fleet controls.
+
+## Model boundaries
+
+This is an engineering **screening estimate**, not a transformer thermal study, protection-coordination study, interconnection application, utility approval, or construction design.
+
+The transformer constraint is a static active-power threshold calculated as nameplate kVA × entered power factor × entered limit percentage. It does not calculate top-oil or winding hot-spot temperature, thermal ageing, ambient-temperature effects, prior loading, cooling class, harmonics, phase imbalance, voltage drop, or protective-device behavior. The UI labels results as modeled peaks and screening estimates for this reason.
+
+With no imported profile, site, PV, tariff, and carbon inputs are synthetic archetype curves. The solar allocation and tariff dispatch are heuristics, not a site-optimized controller. Daily charging cost includes EV energy only; it excludes demand charges and building energy bills. The upgrade-cost delta uses the entered cost per kVA and excludes switchgear, civil work, utility fees, permitting, and project quotes.
+
+Use measured data for a first-pass comparison. Have a qualified electrical engineer validate the assumptions and results before using them to make equipment or safety decisions.
+
+## Local development
+
+~~~bash
 npm install
 npm test
 npm run build
 npm run dev
-```
+~~~
+
+## Tech stack
+
+TypeScript, React 19, Vite, Tailwind CSS v4, and Vitest.
