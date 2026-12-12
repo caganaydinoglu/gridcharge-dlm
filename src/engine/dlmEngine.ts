@@ -80,6 +80,29 @@ export interface StrategyMetrics {
   avoidedCapexUsd: number;
 }
 
+export interface SiteProfilePoint {
+  timeLabel: string;
+  buildingLoadKw: number;
+  solarPvKw: number;
+  tariffUsdPerKwh: number;
+  gridCarbonGPerKwh: number;
+}
+
+export interface VehicleSessionInput {
+  id: string;
+  arrivalStep: number;
+  departureStep: number;
+  batteryCapacityKwh: number;
+  initialSocPct: number;
+  energyNeedKwh: number;
+  maxChargeKw: number;
+}
+
+export interface SimulationInputs {
+  siteProfile?: SiteProfilePoint[];
+  vehicleSessions?: VehicleSessionInput[];
+}
+
 export interface SimulationResult {
   config: SimulationConfig;
   transformerActiveCapKw: number;
@@ -217,11 +240,25 @@ interface VehicleSession {
   initialEnergyKwh: number;
   targetEnergyKwh: number;
   deliveredEnergyKwh: number;
+  maxChargeKw: number;
 }
 
-function buildFleetSessions(config: SimulationConfig): VehicleSession[] {
+function buildFleetSessions(config: SimulationConfig, imported?: VehicleSessionInput[]): VehicleSession[] {
+  if (imported?.length) {
+    return imported.map((session, index) => ({
+      id: index,
+      bayId: 0,
+      arrivalStep: session.arrivalStep,
+      departureStep: session.departureStep,
+      batteryCapacityKwh: session.batteryCapacityKwh,
+      initialEnergyKwh: session.batteryCapacityKwh * (session.initialSocPct / 100),
+      targetEnergyKwh: session.energyNeedKwh,
+      deliveredEnergyKwh: 0,
+      maxChargeKw: session.maxChargeKw,
+    }));
+  }
   const preset = SITE_PRESETS[config.siteType];
-  const activeCount = Math.min(config.numVehicles, config.numChargers);
+  const activeCount = config.numVehicles;
   const sessions: VehicleSession[] = [];
 
   for (let i = 0; i < activeCount; i++) {
@@ -251,6 +288,7 @@ function buildFleetSessions(config: SimulationConfig): VehicleSession[] {
       initialEnergyKwh,
       targetEnergyKwh,
       deliveredEnergyKwh: 0,
+      maxChargeKw: config.chargerPowerKw,
     });
   }
   return sessions;
@@ -296,6 +334,7 @@ function simulateStrategy(
   solarPvs: number[],
   transformerActiveCapKw: number,
   minPilotKw: number,
+  vehicleSessions?: VehicleSessionInput[],
 ): {
   evLoads: number[];
   activeCounts: number[];
@@ -304,11 +343,12 @@ function simulateStrategy(
   totalDelivered: number;
   totalRequested: number;
 } {
-  const sessions = buildFleetSessions(config);
+  const sessions = buildFleetSessions(config, vehicleSessions);
   const evLoads = new Array<number>(96).fill(0);
   const activeCounts = new Array<number>(96).fill(0);
   const queuedCounts = new Array<number>(96).fill(0);
   const baySnapshotsByStep: BaySnapshot[][] = [];
+  const connectedByBay = new Map<number, VehicleSession>();
 
   for (let step = 0; step < 96; step++) {
     const hour = step * 0.25;
@@ -316,8 +356,30 @@ function simulateStrategy(
     const solarKw = solarPvs[step];
 
     const stepAllocations = new Map<number, number>();
-    const parked = sessions.filter((s) => isParkedAtStep(s, step));
-    const waiting = parked.filter((s) => s.deliveredEnergyKwh < s.targetEnergyKwh - 0.01);
+    const parked = sessions.filter((session) => isParkedAtStep(session, step));
+    for (const [bayId, session] of connectedByBay) {
+      if (!parked.includes(session)) connectedByBay.delete(bayId);
+    }
+    const connectedIds = new Set(Array.from(connectedByBay.values(), (session) => session.id));
+    const unassigned = parked
+      .filter((session) => !connectedIds.has(session.id))
+      .sort((a, b) => {
+        const aArrival = a.arrivalStep > step ? a.arrivalStep - 96 : a.arrivalStep;
+        const bArrival = b.arrivalStep > step ? b.arrivalStep - 96 : b.arrivalStep;
+        return aArrival - bArrival || a.id - b.id;
+      });
+    for (let bayId = 1; bayId <= config.numChargers && unassigned.length > 0; bayId++) {
+      if (connectedByBay.has(bayId)) continue;
+      const session = unassigned.shift()!;
+      session.bayId = bayId;
+      connectedByBay.set(bayId, session);
+    }
+    const connected = Array.from(connectedByBay.values());
+    const connectedSessionIds = new Set(connected.map((session) => session.id));
+    const waiting = connected.filter((session) => session.deliveredEnergyKwh < session.targetEnergyKwh - 0.01);
+    const unconnectedWaitingCount = parked.filter(
+      (session) => !connectedSessionIds.has(session.id) && session.deliveredEnergyKwh < session.targetEnergyKwh - 0.01,
+    ).length;
 
     if (waiting.length > 0) {
       if (strategy === 'uncontrolled') {
@@ -332,22 +394,23 @@ function simulateStrategy(
         }
         evLoads[step] = stepEvKw;
         activeCounts[step] = waiting.length;
+        queuedCounts[step] = unconnectedWaitingCount;
       } else {
         const rawHeadroomKw = Math.max(0, transformerActiveCapKw - buildingKw + solarKw);
 
         if (rawHeadroomKw < minPilotKw) {
-          queuedCounts[step] = waiting.length;
+          queuedCounts[step] = unconnectedWaitingCount + waiting.length;
         } else if (strategy === 'dlm_equal') {
-          const maxSimultaneous = Math.max(1, Math.floor(rawHeadroomKw / minPilotKw));
+          const maxSimultaneous = Math.min(waiting.length, Math.floor(rawHeadroomKw / minPilotKw));
           const rotated = waiting.map((_, idx) => waiting[(idx + step) % waiting.length]);
           const active = rotated.slice(0, maxSimultaneous);
-          queuedCounts[step] = Math.max(0, waiting.length - active.length);
+          queuedCounts[step] = unconnectedWaitingCount + Math.max(0, waiting.length - active.length);
           activeCounts[step] = active.length;
 
           const equalShareKw = rawHeadroomKw / active.length;
           let stepEvKw = 0;
           for (const v of active) {
-            const maxKw = maxAcceptanceKw(v, config.chargerPowerKw);
+            const maxKw = maxAcceptanceKw(v, Math.min(config.chargerPowerKw, v.maxChargeKw));
             const remainingGridKwh = (v.targetEnergyKwh - v.deliveredEnergyKwh) / config.chargerEfficiency;
             const allocKw = Math.min(equalShareKw, maxKw, remainingGridKwh / 0.25);
             v.deliveredEnergyKwh += allocKw * 0.25 * config.chargerEfficiency;
@@ -360,8 +423,8 @@ function simulateStrategy(
           const isPeakTariff = tariff >= config.peakRateUsd * 0.95;
 
           const ranked = [...waiting].sort((a, b) => {
-            const needHrsA = (a.targetEnergyKwh - a.deliveredEnergyKwh) / (config.chargerPowerKw * config.chargerEfficiency);
-            const needHrsB = (b.targetEnergyKwh - b.deliveredEnergyKwh) / (config.chargerPowerKw * config.chargerEfficiency);
+            const needHrsA = (a.targetEnergyKwh - a.deliveredEnergyKwh) / (Math.min(config.chargerPowerKw, a.maxChargeKw) * config.chargerEfficiency);
+            const needHrsB = (b.targetEnergyKwh - b.deliveredEnergyKwh) / (Math.min(config.chargerPowerKw, b.maxChargeKw) * config.chargerEfficiency);
             const remHrsA = remainingStepsToDeparture(a, step) * 0.25;
             const remHrsB = remainingStepsToDeparture(b, step) * 0.25;
             return (remHrsA - needHrsA) - (remHrsB - needHrsB);
@@ -371,21 +434,21 @@ function simulateStrategy(
           const eligible = ranked.filter((v) => {
             if (!isPeakTariff || excessSolarKw > minPilotKw) return true;
             const remHrs = remainingStepsToDeparture(v, step) * 0.25;
-            const needHrs = (v.targetEnergyKwh - v.deliveredEnergyKwh) / (config.chargerPowerKw * config.chargerEfficiency);
+            const needHrs = (v.targetEnergyKwh - v.deliveredEnergyKwh) / (Math.min(config.chargerPowerKw, v.maxChargeKw) * config.chargerEfficiency);
             return remHrs - needHrs < 2.5;
           });
 
           if (eligible.length === 0) {
-            queuedCounts[step] = waiting.length;
+            queuedCounts[step] = unconnectedWaitingCount + waiting.length;
           } else {
             const effectiveCapKw =
               isPeakTariff && excessSolarKw < minPilotKw
                 ? Math.min(rawHeadroomKw, excessSolarKw + eligible.length * minPilotKw * 1.2)
                 : rawHeadroomKw;
 
-            const maxSimultaneous = Math.max(1, Math.floor(effectiveCapKw / minPilotKw));
+            const maxSimultaneous = Math.min(eligible.length, Math.floor(effectiveCapKw / minPilotKw));
             const active = eligible.slice(0, maxSimultaneous);
-            queuedCounts[step] = Math.max(0, waiting.length - active.length);
+            queuedCounts[step] = unconnectedWaitingCount + Math.max(0, waiting.length - active.length);
             activeCounts[step] = active.length;
 
             let remainingBudget = effectiveCapKw;
@@ -394,7 +457,7 @@ function simulateStrategy(
               const v = active[i];
               const reservedForRest = (active.length - 1 - i) * minPilotKw;
               const maxAlloc = Math.max(minPilotKw, remainingBudget - reservedForRest);
-              const maxKw = maxAcceptanceKw(v, config.chargerPowerKw);
+              const maxKw = maxAcceptanceKw(v, Math.min(config.chargerPowerKw, v.maxChargeKw));
               const remainingGridKwh = (v.targetEnergyKwh - v.deliveredEnergyKwh) / config.chargerEfficiency;
               const allocKw = Math.min(maxAlloc, maxKw, remainingGridKwh / 0.25);
 
@@ -412,8 +475,8 @@ function simulateStrategy(
     // Record per-bay snapshot for this 15-min interval
     const bays: BaySnapshot[] = [];
     for (let bayId = 1; bayId <= config.numChargers; bayId++) {
-      const session = sessions.find((s) => s.bayId === bayId);
-      if (!session || !isParkedAtStep(session, step)) {
+      const session = connectedByBay.get(bayId);
+      if (!session) {
         bays.push({ bayId, status: 'idle', powerKw: 0, socPct: 0 });
         continue;
       }
@@ -451,6 +514,8 @@ function computeStrategyMetrics(
   transformerActiveCapKw: number,
   buildingLoads: number[],
   solarPvs: number[],
+  tariffs: number[],
+  carbonIntensities: number[],
   evLoads: number[],
   totalDelivered: number,
   totalRequested: number,
@@ -465,8 +530,8 @@ function computeStrategyMetrics(
   let dailyCo2Kg = 0;
 
   for (let step = 0; step < 96; step++) {
-    const hour = step * 0.25;
-    const { tariff, carbonGPerKwh } = getTariffAndCarbon(hour, config);
+    const tariff = tariffs[step];
+    const carbonGPerKwh = carbonIntensities[step];
     const totalSiteDemandKw = buildingLoads[step] + evLoads[step];
     const netGridKw = Math.max(0, totalSiteDemandKw - solarPvs[step]);
 
@@ -520,18 +585,27 @@ function computeStrategyMetrics(
   };
 }
 
-export function runSimulation(config: SimulationConfig): SimulationResult {
+export function runSimulation(config: SimulationConfig, inputs: SimulationInputs = {}): SimulationResult {
   const transformerActiveCapKw =
     config.transformerKva * config.powerFactor * (config.continuousLimitPct / 100);
   const minPilotKwPerEv = getMinPilotKw(config.chargerPowerKw);
 
+  if (inputs.siteProfile && inputs.siteProfile.length !== 96) {
+    throw new Error('Site profile must contain exactly 96 15-minute intervals.');
+  }
   const buildingLoads: number[] = [];
   const solarPvs: number[] = [];
+  const tariffs: number[] = [];
+  const carbonIntensities: number[] = [];
 
   for (let step = 0; step < 96; step++) {
     const hour = step * 0.25;
-    buildingLoads.push(config.peakBuildingLoadKw * getBuildingLoadFactor(config.siteType, hour));
-    solarPvs.push(getSolarPvKw(config.solarPvKwp, config.season, config.pvPerformanceRatio, hour));
+    const profile = inputs.siteProfile?.[step];
+    buildingLoads.push(profile?.buildingLoadKw ?? config.peakBuildingLoadKw * getBuildingLoadFactor(config.siteType, hour));
+    solarPvs.push(profile?.solarPvKw ?? getSolarPvKw(config.solarPvKwp, config.season, config.pvPerformanceRatio, hour));
+    const generated = getTariffAndCarbon(hour, config);
+    tariffs.push(profile?.tariffUsdPerKwh ?? generated.tariff);
+    carbonIntensities.push(profile?.gridCarbonGPerKwh ?? generated.carbonGPerKwh);
   }
 
   const unctrl = simulateStrategy(
@@ -541,6 +615,7 @@ export function runSimulation(config: SimulationConfig): SimulationResult {
     solarPvs,
     transformerActiveCapKw,
     minPilotKwPerEv,
+    inputs.vehicleSessions,
   );
   const dlmEq = simulateStrategy(
     'dlm_equal',
@@ -566,6 +641,8 @@ export function runSimulation(config: SimulationConfig): SimulationResult {
     transformerActiveCapKw,
     buildingLoads,
     solarPvs,
+    tariffs,
+    carbonIntensities,
     unctrl.evLoads,
     unctrl.totalDelivered,
     unctrl.totalRequested,
@@ -579,6 +656,8 @@ export function runSimulation(config: SimulationConfig): SimulationResult {
     transformerActiveCapKw,
     buildingLoads,
     solarPvs,
+    tariffs,
+    carbonIntensities,
     dlmEq.evLoads,
     dlmEq.totalDelivered,
     dlmEq.totalRequested,
@@ -592,6 +671,8 @@ export function runSimulation(config: SimulationConfig): SimulationResult {
     transformerActiveCapKw,
     buildingLoads,
     solarPvs,
+    tariffs,
+    carbonIntensities,
     dlmSm.evLoads,
     dlmSm.totalDelivered,
     dlmSm.totalRequested,
@@ -601,10 +682,9 @@ export function runSimulation(config: SimulationConfig): SimulationResult {
   const intervals: IntervalPoint[] = [];
   for (let step = 0; step < 96; step++) {
     const hour = step * 0.25;
-    const { tariff, carbonGPerKwh } = getTariffAndCarbon(hour, config);
     intervals.push({
       step,
-      timeLabel: formatStepTime(step),
+      timeLabel: inputs.siteProfile?.[step].timeLabel ?? formatStepTime(step),
       hour,
       transformerCapKw: transformerActiveCapKw,
       buildingLoadKw: buildingLoads[step],
@@ -617,8 +697,8 @@ export function runSimulation(config: SimulationConfig): SimulationResult {
       netGridDlmSmartKw: Math.max(0, buildingLoads[step] + dlmSm.evLoads[step] - solarPvs[step]),
       activeEvsCount: dlmSm.activeCounts[step],
       queuedEvsCount: dlmSm.queuedCounts[step],
-      tariffUsdPerKwh: tariff,
-      gridCarbonGPerKwh: carbonGPerKwh,
+      tariffUsdPerKwh: tariffs[step],
+      gridCarbonGPerKwh: carbonIntensities[step],
       smartBays: dlmSm.baySnapshotsByStep[step],
       equalBays: dlmEq.baySnapshotsByStep[step],
     });
