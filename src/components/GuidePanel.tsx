@@ -188,6 +188,30 @@ export const GuidePanel: React.FC<GuidePanelProps> = ({
       </dl>
     </section>
 
+    <section aria-labelledby="guide-terms">
+      <h3 id="guide-terms" className="border-b border-gray-200 pb-2 text-sm font-semibold text-gray-900 dark:border-zinc-800 dark:text-zinc-100">
+        Terms used in the controls
+      </h3>
+      <dl className="grid gap-x-8 sm:grid-cols-2">
+        <div className="border-b border-gray-200 py-3 dark:border-zinc-800">
+          <dt className="text-xs font-semibold text-gray-900 dark:text-zinc-100">Power factor</dt>
+          <dd className="mt-1 text-xs leading-5 text-gray-600 dark:text-zinc-400">The entered factor converts transformer nameplate kVA to the model's active-power limit in kW.</dd>
+        </div>
+        <div className="border-b border-gray-200 py-3 dark:border-zinc-800">
+          <dt className="text-xs font-semibold text-gray-900 dark:text-zinc-100">EVSE</dt>
+          <dd className="mt-1 text-xs leading-5 text-gray-600 dark:text-zinc-400">Electric vehicle supply equipment: the charger and its available charging ports.</dd>
+        </div>
+        <div className="border-b border-gray-200 py-3 dark:border-zinc-800">
+          <dt className="text-xs font-semibold text-gray-900 dark:text-zinc-100">PV</dt>
+          <dd className="mt-1 text-xs leading-5 text-gray-600 dark:text-zinc-400">Photovoltaic generation from the site's solar panels.</dd>
+        </div>
+        <div className="border-b border-gray-200 py-3 dark:border-zinc-800">
+          <dt className="text-xs font-semibold text-gray-900 dark:text-zinc-100">TOU and SoC</dt>
+          <dd className="mt-1 text-xs leading-5 text-gray-600 dark:text-zinc-400">Time-of-use electricity tariff and a vehicle battery's state of charge.</dd>
+        </div>
+      </dl>
+    </section>
+
     <aside className="border-l-2 border-amber-500 pl-4" aria-labelledby="guide-boundaries">
       <h3 id="guide-boundaries" className="text-sm font-semibold text-gray-900 dark:text-zinc-100">
         Know the model boundary
