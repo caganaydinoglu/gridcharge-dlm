@@ -26,7 +26,7 @@ export const MethodologyPanel: React.FC<MethodologyPanelProps> = ({
             1. User-entered static transformer limit
           </div>
           <p>
-            The screening cap is derived from apparent rating, entered power factor, and an entered percentage. It is a static threshold, not an IEC 60076 transformer thermal-loading calculation:
+            The screening cap is derived from transformer nameplate kVA, the entered power factor, and the entered percentage. It is a user-defined static site-import threshold. It does not calculate thermal loading, temperature, ageing, or a standards-compliant transformer limit:
           </p>
           <p className="font-mono text-[11px] text-[#0F2942] dark:text-sky-400">
             P_cap = S_tx × cos(φ) × ContinuousLimit% = {transformerActiveCapKw.toFixed(1)} kW
@@ -68,7 +68,7 @@ export const MethodologyPanel: React.FC<MethodologyPanelProps> = ({
       <div className="rounded-md border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/20 p-4 text-xs leading-relaxed text-amber-950 dark:text-amber-200">
         <div className="font-semibold">Model limits</div>
         <p className="mt-1">Without imported site data, building demand, PV generation, tariff, and grid carbon are synthetic archetype curves. Even with imported data, the transformer uses a fixed kW cap; ambient temperature, prior loading, cooling class, winding hot-spot temperature, harmonics, phase imbalance, protection settings, and utility-specific limits are outside this model.</p>
-        <p className="mt-1">Upgrade cost is a user-entered cost-per-kVA screening estimate. It excludes switchgear, civil work, utility fees, demand charges, and project-specific quotes. Validate any design decision with measured data and a qualified electrical engineer.</p>
+        <p className="mt-1">GridCharge DLM does not estimate transformer replacement size, equipment suitability, or upgrade savings. It compares modeled site import with the static threshold only. Use a separate thermal and network study for design decisions.</p>
       </div>
     </div>
   );
