@@ -34,9 +34,14 @@ export function createScenarioReport(
       inputs: {
         simulationSettings: config,
         siteProfile: inputs.siteProfile ?? null,
-        vehicleSessions: inputs.vehicleSessions?.map(({ id: _localId, ...session }, index) => ({
+        vehicleSessions: inputs.vehicleSessions?.map((session, index) => ({
           session: index + 1,
-          ...session,
+          arrivalStep: session.arrivalStep,
+          departureStep: session.departureStep,
+          batteryCapacityKwh: session.batteryCapacityKwh,
+          initialSocPct: session.initialSocPct,
+          energyNeedKwh: session.energyNeedKwh,
+          maxChargeKw: session.maxChargeKw,
         })) ?? null,
       },
       results: {
