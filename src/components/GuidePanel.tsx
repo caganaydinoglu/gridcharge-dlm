@@ -107,8 +107,8 @@ export const GuidePanel: React.FC<GuidePanelProps> = ({
           <span className="font-mono text-xs text-sky-700 dark:text-sky-400">02</span>
           <h4 className="mt-2 text-sm font-semibold text-gray-900 dark:text-zinc-100">Add measured data</h4>
           <p className="mt-1 text-xs leading-5 text-gray-600 dark:text-zinc-400">
-            Optional CSV imports replace synthetic 15-minute site profiles and vehicle sessions.
-            Files are read in your browser and are not saved.
+            In Overview, open “Import measured data (optional)” to replace synthetic 15-minute
+            site profiles or vehicle sessions. Files are read in your browser and are not saved.
           </p>
         </li>
         <li className="border-t border-gray-300 pt-3 dark:border-zinc-700">
@@ -192,7 +192,7 @@ export const GuidePanel: React.FC<GuidePanelProps> = ({
       <h3 id="guide-boundaries" className="text-sm font-semibold text-gray-900 dark:text-zinc-100">
         Know the model boundary
       </h3>
-      <p id="guide-boundaries" className="mt-1 max-w-4xl text-xs leading-5 text-gray-600 dark:text-zinc-400">
+      <p className="mt-1 max-w-4xl text-xs leading-5 text-gray-600 dark:text-zinc-400">
         Default profiles are synthetic. The transformer threshold is not a thermal loading or
         protection study, and the app does not communicate with chargers or utility meters. Cost is
         EV charging energy only; it excludes demand charges. Use measured data for screening and
