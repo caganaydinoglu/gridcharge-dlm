@@ -376,23 +376,27 @@ export function App() {
               />
             ) : (
               <>
-                <SiteTopologyVisual
-                  point={selectedPoint}
-                  transformerKva={config.transformerKva}
-                  solarPvKwp={config.solarPvKwp}
-                  activeDlmView={activeDlmView}
-                  numChargers={config.numChargers}
-                />
+                {activeTab === 'overview' && (
+                  <SiteTopologyVisual
+                    point={selectedPoint}
+                    transformerKva={config.transformerKva}
+                    solarPvKwp={config.solarPvKwp}
+                    activeDlmView={activeDlmView}
+                    numChargers={config.numChargers}
+                  />
+                )}
 
-                <SingleLineSchematic
-                  point={selectedPoint}
-                  transformerKva={config.transformerKva}
-                  powerFactor={config.powerFactor}
-                  solarPvKwp={config.solarPvKwp}
-                  chargerPowerKw={config.chargerPowerKw}
-                  activeDlmView={activeDlmView}
-                  showBayMatrix={activeTab === 'bays'}
-                />
+                {activeTab === 'bays' && (
+                  <SingleLineSchematic
+                    point={selectedPoint}
+                    transformerKva={config.transformerKva}
+                    powerFactor={config.powerFactor}
+                    solarPvKwp={config.solarPvKwp}
+                    chargerPowerKw={config.chargerPowerKw}
+                    activeDlmView={activeDlmView}
+                    showBayMatrix
+                  />
+                )}
 
                 <LoadProfileChart
                   intervals={result.intervals}

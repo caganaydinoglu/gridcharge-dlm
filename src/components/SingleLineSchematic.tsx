@@ -148,7 +148,7 @@ export const SingleLineSchematic: React.FC<SingleLineSchematicProps> = ({
           </div>
         </div>
 
-        {/* Animated Busbar Node */}
+        {/* Busbar Node */}
         <div className="md:col-span-1 flex flex-col items-center justify-center py-1">
           <div className="hidden md:flex flex-col items-center">
             <span className="text-[10px] font-medium text-sky-600 dark:text-sky-400">400V</span>
@@ -173,7 +173,7 @@ export const SingleLineSchematic: React.FC<SingleLineSchematicProps> = ({
                 strokeWidth="3"
                 strokeDasharray="6 10"
                 strokeLinecap="round"
-                className="text-sky-500 animate-grid-flow"
+                className="text-sky-500"
               />
             </svg>
             <span className="text-[10px] font-medium text-gray-400 dark:text-zinc-500">BUS</span>
@@ -260,23 +260,13 @@ export const SingleLineSchematic: React.FC<SingleLineSchematicProps> = ({
             </div>
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
               {bays.slice(0, 24).map((b) => {
-                const isActive = b.status === 'charging' || b.status === 'taper';
                 return (
                   <div
                     key={b.bayId}
                     className={`rounded border p-2 text-[11px] transition-all duration-300 ${statusBadge(b.status)}`}
                   >
                     <div className="flex items-center justify-between font-medium">
-                      <span className="flex items-center gap-1">
-                        {isActive && (
-                          <span
-                            className={`h-1.5 w-1.5 rounded-full animate-pulse ${
-                              b.status === 'taper' ? 'bg-indigo-500' : 'bg-sky-500'
-                            }`}
-                          />
-                        )}
-                        Bay {b.bayId.toString().padStart(2, '0')}
-                      </span>
+                      <span>Bay {b.bayId.toString().padStart(2, '0')}</span>
                       <span className="text-[10px]">{statusText(b.status)}</span>
                     </div>
                     <div className="mt-1 flex items-center justify-between tabular-nums">
