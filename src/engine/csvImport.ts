@@ -116,7 +116,10 @@ export function parseVehicleSessionsCsv(source: string): VehicleSessionInput[] {
 
     const arrivalStep = parseTime(row[arrival], rowNumber, 'arrival');
     const departureClockStep = parseTime(row[departure], rowNumber, 'departure');
-    const staySteps = (departureClockStep - arrivalStep + 96) % 96 || 96;
+    if (departureClockStep === arrivalStep) {
+      throw new Error('Row ' + rowNumber + ': arrival and departure cannot be the same time.');
+    }
+    const staySteps = (departureClockStep - arrivalStep + 96) % 96;
 
     const batteryCapacityKwh = numberCell(row[battery], 'battery_kwh', rowNumber);
     const initialSocPct = numberCell(row[initialSoc], 'initial_soc_pct', rowNumber);
@@ -143,7 +146,7 @@ export function parseVehicleSessionsCsv(source: string): VehicleSessionInput[] {
 export const SITE_PROFILE_TEMPLATE = [
   'time,building_kw,solar_kw,tariff_usd_per_kwh,carbon_g_per_kwh',
   ...Array.from({ length: 96 }, (_, index) =>
-    String(Math.floor(index / 4)).padStart(2, '0') + ':' + String((index % 4) * 15).padStart(2, '0') + ',,,,',
+    String(Math.floor(index / 4)).padStart(2, '0') + ':' + String((index % 4) * 15).padStart(2, '0') + ',0,0,0,0',
   ),
 ].join('\n');
 
