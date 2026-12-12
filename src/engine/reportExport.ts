@@ -18,7 +18,7 @@ export function createScenarioReport(
       modelScope: {
         timeStepMinutes: 15,
         intervalsPerDay: 96,
-        staticImportLimitKw: result.transformerActiveCapKw,
+        staticImportLimitKw: result.staticImportLimitKw,
         staticLimitFormula: 'transformer nameplate kVA × entered power factor × entered percentage',
         limitations: [
           'Screening estimate only; not a transformer thermal or ageing calculation.',
@@ -52,7 +52,7 @@ export function createScenarioReport(
         },
         intervals: result.intervals.map((point) => ({
           time: point.timeLabel,
-          staticLimitKw: point.transformerCapKw,
+          staticLimitKw: point.staticImportLimitKw,
           buildingKw: point.buildingLoadKw,
           solarKw: point.solarPvKw,
           uncontrolledEvKw: point.evLoadUncontrolledKw,
