@@ -3,7 +3,7 @@ import { IntervalPoint } from '../engine/dlmEngine';
 
 interface LoadProfileChartProps {
   intervals: IntervalPoint[];
-  transformerCapKw: number;
+  staticImportLimitKw: number;
   selectedStep: number;
   onSelectStep: (step: number) => void;
   activeDlmView: 'dlm_smart' | 'dlm_equal';
@@ -13,7 +13,7 @@ interface LoadProfileChartProps {
 
 export const LoadProfileChart: React.FC<LoadProfileChartProps> = ({
   intervals,
-  transformerCapKw,
+  staticImportLimitKw,
   selectedStep,
   onSelectStep,
   activeDlmView,
@@ -27,7 +27,7 @@ export const LoadProfileChart: React.FC<LoadProfileChartProps> = ({
   const plotH = height - pad.top - pad.bottom;
 
   const maxY = useMemo(() => {
-    let peak = transformerCapKw * 1.15;
+    let peak = staticImportLimitKw * 1.15;
     for (const pt of intervals) {
       peak = Math.max(
         peak,
@@ -37,7 +37,7 @@ export const LoadProfileChart: React.FC<LoadProfileChartProps> = ({
       );
     }
     return Math.ceil(peak / 50) * 50;
-  }, [intervals, transformerCapKw]);
+  }, [intervals, staticImportLimitKw]);
 
   const xFor = (i: number) => pad.left + (i / (intervals.length - 1)) * plotW;
   const yFor = (val: number) => pad.top + plotH - (Math.max(0, val) / maxY) * plotH;
@@ -55,7 +55,7 @@ export const LoadProfileChart: React.FC<LoadProfileChartProps> = ({
     return `${line} L ${lastX} ${baseY} L ${firstX} ${baseY} Z`;
   };
 
-  const capY = yFor(transformerCapKw);
+  const capY = yFor(staticImportLimitKw);
   const yTicks = [0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(maxY * f));
   const xHours = [0, 3, 6, 9, 12, 15, 18, 21, 24];
 
@@ -248,7 +248,7 @@ export const LoadProfileChart: React.FC<LoadProfileChartProps> = ({
             strokeWidth="2.25"
           />
 
-          {/* TX Thermal Cap */}
+          {/* Entered static site import limit */}
           <line
             x1={pad.left}
             y1={capY}
@@ -264,7 +264,7 @@ export const LoadProfileChart: React.FC<LoadProfileChartProps> = ({
             textAnchor="end"
             className="fill-red-600 dark:fill-red-400 text-[10px] font-semibold tabular-nums"
           >
-            TX Thermal Limit: {transformerCapKw.toFixed(0)} kW
+            Entered static limit: {staticImportLimitKw.toFixed(0)} kW
           </text>
 
           {/* Selected Step Marker */}

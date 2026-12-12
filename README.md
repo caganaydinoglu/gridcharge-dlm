@@ -11,7 +11,8 @@ The default scenario uses illustrative building, solar, tariff, carbon, and vehi
 - Vehicle arrival/departure, initial state of charge, energy requested, battery capacity, and vehicle charge-power limit
 - Installed EVSE port count and selected port rating; vehicles wait when all ports are occupied
 - Uncontrolled, equal-share, and least-laxity-first/TOU charging comparisons
-- Estimated energy delivery, grid import, PV allocation, charging energy cost, and an input-based upgrade-cost delta
+- Estimated energy delivery, grid import, PV allocation, and EV energy cost
+- A downloadable JSON scenario report with settings, imported data (if used), and interval results
 - CSV export of interval results
 
 ## Use measured inputs
@@ -46,9 +47,9 @@ A session stays connected to a port until its departure time, even if it finishe
 
 This is an engineering **screening estimate**, not a transformer thermal study, protection-coordination study, interconnection application, utility approval, or construction design.
 
-The transformer constraint is a static active-power threshold calculated as nameplate kVA × entered power factor × entered limit percentage. It does not calculate top-oil or winding hot-spot temperature, thermal ageing, ambient-temperature effects, prior loading, cooling class, harmonics, phase imbalance, voltage drop, or protective-device behavior. The UI labels results as modeled peaks and screening estimates for this reason.
+The entered transformer nameplate, power factor, and percentage form a user-defined static site-import threshold (kW). It is not a transformer thermal limit or a standards-based capacity assessment. The app does not estimate replacement size or upgrade savings. It does not calculate top-oil or winding hot-spot temperature, thermal ageing, ambient-temperature effects, prior loading, cooling class, harmonics, phase imbalance, voltage drop, or protective-device behavior. The UI labels results as modeled peaks and screening estimates for this reason.
 
-With no imported profile, site, PV, tariff, and carbon inputs are synthetic archetype curves. The solar allocation and tariff dispatch are heuristics, not a site-optimized controller. Daily charging cost includes EV energy only; it excludes demand charges and building energy bills. The upgrade-cost delta uses the entered cost per kVA and excludes switchgear, civil work, utility fees, permitting, and project quotes.
+With no imported profile, site, PV, tariff, and carbon inputs are synthetic archetype curves. The solar allocation and tariff dispatch are heuristics, not a site-optimized controller. Daily charging cost includes EV energy only; it excludes demand charges and building energy bills. Before sharing a JSON report, review its imported interval profile and vehicle-session parameters.
 
 Use measured data for a first-pass comparison. Have a qualified electrical engineer validate the assumptions and results before using them to make equipment or safety decisions.
 

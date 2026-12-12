@@ -123,14 +123,17 @@ export const ParameterPanel: React.FC<ParameterPanelProps> = ({ config, onChange
           onChange={(v) => update('powerFactor', v)}
         />
         <NumberInputRow
-          label="Thermal Limit (IEC)"
-          value={config.continuousLimitPct}
+          label="Static Import Limit"
+          value={config.staticImportLimitPct}
           unit="%"
           min={75}
           max={95}
           step={1}
-          onChange={(v) => update('continuousLimitPct', v)}
+          onChange={(v) => update('staticImportLimitPct', v)}
         />
+        <p className="-mt-2 text-[10px] leading-relaxed text-gray-500 dark:text-zinc-500">
+          User-defined comparison threshold only. It does not estimate transformer temperature or thermal loading.
+        </p>
         <NumberInputRow
           label="Peak Building Load"
           value={config.peakBuildingLoadKw}
@@ -217,10 +220,10 @@ export const ParameterPanel: React.FC<ParameterPanelProps> = ({ config, onChange
         />
       </div>
 
-      {/* Tariffs & CapEx */}
+      {/* Tariffs */}
       <div className="p-4 space-y-3.5">
         <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-zinc-400">
-          Tariffs &amp; CapEx
+          Tariffs
         </h3>
         <NumberInputRow
           label="Off-Peak Rate"
@@ -239,15 +242,6 @@ export const ParameterPanel: React.FC<ParameterPanelProps> = ({ config, onChange
           max={0.55}
           step={0.01}
           onChange={(v) => update('peakRateUsd', v)}
-        />
-        <NumberInputRow
-          label="TX Upgrade Cost"
-          value={config.upgradeCostPerKvaUsd}
-          unit="$/kVA"
-          min={150}
-          max={700}
-          step={10}
-          onChange={(v) => update('upgradeCostPerKvaUsd', v)}
         />
       </div>
     </aside>

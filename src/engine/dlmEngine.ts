@@ -7,7 +7,7 @@ export interface SimulationConfig {
   // Transformer & Grid
   transformerKva: number;
   powerFactor: number;
-  continuousLimitPct: number; // IEC 60076 / NEC continuous thermal derating
+  staticImportLimitPct: number; // User-entered static site import limit percentage
 
   // Building Baseload
   siteType: SiteType;
@@ -26,11 +26,10 @@ export interface SimulationConfig {
   avgEnergyNeedKwh: number;
   chargerEfficiency: number;
 
-  // Tariffs & CapEx
+  // Tariffs
   offPeakRateUsd: number;
   midPeakRateUsd: number;
   peakRateUsd: number;
-  upgradeCostPerKvaUsd: number;
 }
 
 export interface BaySnapshot {
@@ -44,7 +43,7 @@ export interface IntervalPoint {
   step: number; // 0..95
   timeLabel: string;
   hour: number;
-  transformerCapKw: number;
+  staticImportLimitKw: number;
   buildingLoadKw: number;
   solarPvKw: number;
   evLoadUncontrolledKw: number;
@@ -65,9 +64,9 @@ export interface StrategyMetrics {
   strategy: ControlStrategy;
   label: string;
   peakGridImportKw: number;
-  peakTransformerUtilPct: number;
-  overloadIntervals: number;
-  maxOverloadKw: number;
+  peakStaticLimitUtilizationPct: number;
+  limitExceedanceIntervals: number;
+  maxLimitExceedanceKw: number;
   totalEvEnergyDeliveredKwh: number;
   totalEvEnergyRequestedKwh: number;
   fulfillmentPct: number;
@@ -75,9 +74,7 @@ export interface StrategyMetrics {
   solarSelfConsumptionPct: number;
   dailyEnergyCostUsd: number;
   dailyCo2Kg: number;
-  requiresTransformerUpgrade: boolean;
-  requiredUpgradeKva: number;
-  avoidedCapexUsd: number;
+  exceedsStaticLimit: boolean;
 }
 
 export interface SiteProfilePoint {
@@ -105,7 +102,7 @@ export interface SimulationInputs {
 
 export interface SimulationResult {
   config: SimulationConfig;
-  transformerActiveCapKw: number;
+  staticImportLimitKw: number;
   minPilotKwPerEv: number;
   intervals: IntervalPoint[];
   uncontrolled: StrategyMetrics;
@@ -116,7 +113,7 @@ export interface SimulationResult {
 export const DEFAULT_CONFIG: SimulationConfig = {
   transformerKva: 250,
   powerFactor: 0.92,
-  continuousLimitPct: 85,
+  staticImportLimitPct: 85,
   siteType: 'office',
   peakBuildingLoadKw: 135,
   solarPvKwp: 90,
@@ -131,7 +128,6 @@ export const DEFAULT_CONFIG: SimulationConfig = {
   offPeakRateUsd: 0.09,
   midPeakRateUsd: 0.16,
   peakRateUsd: 0.28,
-  upgradeCostPerKvaUsd: 380,
 };
 
 export const SITE_PRESETS: Record<
@@ -332,7 +328,7 @@ function simulateStrategy(
   config: SimulationConfig,
   buildingLoads: number[],
   solarPvs: number[],
-  transformerActiveCapKw: number,
+  staticImportLimitKw: number,
   minPilotKw: number,
   tariffs: number[],
   vehicleSessions?: VehicleSessionInput[],
@@ -345,6 +341,8 @@ function simulateStrategy(
   totalRequested: number;
 } {
   const sessions = buildFleetSessions(config, vehicleSessions);
+  const lowestTariff = Math.min(...tariffs);
+  const tariffSpread = Math.max(...tariffs) - lowestTariff;
   const evLoads = new Array<number>(96).fill(0);
   const activeCounts = new Array<number>(96).fill(0);
   const queuedCounts = new Array<number>(96).fill(0);
@@ -396,7 +394,7 @@ function simulateStrategy(
         activeCounts[step] = waiting.length;
         queuedCounts[step] = unconnectedWaitingCount;
       } else {
-        const rawHeadroomKw = Math.max(0, transformerActiveCapKw - buildingKw + solarKw);
+        const rawHeadroomKw = Math.max(0, staticImportLimitKw - buildingKw + solarKw);
 
         if (rawHeadroomKw < minPilotKw) {
           queuedCounts[step] = unconnectedWaitingCount + waiting.length;
@@ -420,7 +418,7 @@ function simulateStrategy(
           evLoads[step] = stepEvKw;
         } else {
           const tariff = tariffs[step];
-          const isPeakTariff = tariff >= config.peakRateUsd * 0.95;
+          const isPeakTariff = tariffSpread > 1e-9 && tariff >= lowestTariff + tariffSpread * 0.75;
 
           const ranked = [...waiting].sort((a, b) => {
             const needHrsA = (a.targetEnergyKwh - a.deliveredEnergyKwh) / (Math.min(config.chargerPowerKw, a.maxChargeKw) * config.chargerEfficiency);
@@ -511,7 +509,7 @@ function computeStrategyMetrics(
   strategy: ControlStrategy,
   label: string,
   config: SimulationConfig,
-  transformerActiveCapKw: number,
+  staticImportLimitKw: number,
   buildingLoads: number[],
   solarPvs: number[],
   tariffs: number[],
@@ -519,11 +517,10 @@ function computeStrategyMetrics(
   evLoads: number[],
   totalDelivered: number,
   totalRequested: number,
-  uncontrolledUpgradeKva: number,
 ): StrategyMetrics {
   let peakGridImportKw = 0;
-  let overloadIntervals = 0;
-  let maxOverloadKw = 0;
+  let limitExceedanceIntervals = 0;
+  let maxLimitExceedanceKw = 0;
   let solarToEvKwh = 0;
   let totalSolarKwh = 0;
   let dailyEnergyCostUsd = 0;
@@ -536,9 +533,9 @@ function computeStrategyMetrics(
     const netGridKw = Math.max(0, totalSiteDemandKw - solarPvs[step]);
 
     if (netGridKw > peakGridImportKw) peakGridImportKw = netGridKw;
-    if (netGridKw > transformerActiveCapKw + 0.01) {
-      overloadIntervals++;
-      maxOverloadKw = Math.max(maxOverloadKw, netGridKw - transformerActiveCapKw);
+    if (netGridKw > staticImportLimitKw + 0.01) {
+      limitExceedanceIntervals++;
+      maxLimitExceedanceKw = Math.max(maxLimitExceedanceKw, netGridKw - staticImportLimitKw);
     }
 
     // Proportional behind-the-meter busbar allocation of Solar PV between Building and EVSEs
@@ -554,24 +551,16 @@ function computeStrategyMetrics(
     dailyCo2Kg += (evGridKw * 0.25 * carbonGPerKwh) / 1000;
   }
 
-  const peakTransformerUtilPct = (peakGridImportKw / transformerActiveCapKw) * 100;
-  const requiresTransformerUpgrade = maxOverloadKw > 0.5;
-  const requiredUpgradeKva = requiresTransformerUpgrade
-    ? Math.ceil(maxOverloadKw / (config.powerFactor * (config.continuousLimitPct / 100)))
-    : 0;
-
-  const avoidedCapexUsd =
-    strategy === 'uncontrolled'
-      ? 0
-      : Math.max(0, uncontrolledUpgradeKva - requiredUpgradeKva) * config.upgradeCostPerKvaUsd;
+  const peakStaticLimitUtilizationPct = (peakGridImportKw / staticImportLimitKw) * 100;
+  const exceedsStaticLimit = maxLimitExceedanceKw > 0.5;
 
   return {
     strategy,
     label,
     peakGridImportKw,
-    peakTransformerUtilPct,
-    overloadIntervals,
-    maxOverloadKw,
+    peakStaticLimitUtilizationPct,
+    limitExceedanceIntervals,
+    maxLimitExceedanceKw,
     totalEvEnergyDeliveredKwh: totalDelivered,
     totalEvEnergyRequestedKwh: totalRequested,
     fulfillmentPct: totalRequested > 0 ? (totalDelivered / totalRequested) * 100 : 100,
@@ -579,20 +568,81 @@ function computeStrategyMetrics(
     solarSelfConsumptionPct: totalSolarKwh > 0 ? Math.min(100, (solarToEvKwh / totalSolarKwh) * 100) : 0,
     dailyEnergyCostUsd,
     dailyCo2Kg,
-    requiresTransformerUpgrade,
-    requiredUpgradeKva,
-    avoidedCapexUsd,
+    exceedsStaticLimit,
   };
 }
 
+function validateSimulationInputs(config: SimulationConfig, inputs: SimulationInputs): void {
+  const numericKeys: (keyof SimulationConfig)[] = [
+    'transformerKva', 'powerFactor', 'staticImportLimitPct', 'peakBuildingLoadKw', 'solarPvKwp',
+    'pvPerformanceRatio', 'numChargers', 'chargerPowerKw', 'numVehicles', 'batteryCapacityKwh',
+    'avgEnergyNeedKwh', 'chargerEfficiency', 'offPeakRateUsd', 'midPeakRateUsd', 'peakRateUsd',
+  ];
+  for (const key of numericKeys) {
+    const value = config[key];
+    if (typeof value !== 'number' || !Number.isFinite(value)) {
+      throw new Error('Simulation setting ' + key + ' must be a finite number.');
+    }
+  }
+  if (config.transformerKva <= 0) throw new Error('Transformer rating must be greater than zero.');
+  if (config.powerFactor <= 0 || config.powerFactor > 1) throw new Error('Power factor must be greater than 0 and at most 1.');
+  if (config.staticImportLimitPct <= 0 || config.staticImportLimitPct > 100) throw new Error('Static site import limit must be between 0 and 100%.');
+  if (config.peakBuildingLoadKw < 0 || config.solarPvKwp < 0) throw new Error('Building load and PV capacity cannot be negative.');
+  if (config.pvPerformanceRatio < 0 || config.pvPerformanceRatio > 1.5) throw new Error('PV performance ratio must be between 0 and 1.5.');
+  if (!Number.isInteger(config.numChargers) || config.numChargers < 1 || config.numChargers > 200) throw new Error('EVSE port count must be an integer from 1 to 200.');
+  if (!Number.isInteger(config.numVehicles) || config.numVehicles < 0 || config.numVehicles > 120) throw new Error('Modeled vehicle count must be an integer from 0 to 120.');
+  if (config.chargerPowerKw <= 0 || config.batteryCapacityKwh <= 0) throw new Error('Charger power and battery capacity must be greater than zero.');
+  if (config.avgEnergyNeedKwh < 0 || config.avgEnergyNeedKwh > config.batteryCapacityKwh) throw new Error('Average energy request must be between zero and battery capacity.');
+  if (config.chargerEfficiency <= 0 || config.chargerEfficiency > 1) throw new Error('Charging efficiency must be greater than zero and at most 100%.');
+  if (config.offPeakRateUsd < 0 || config.midPeakRateUsd < 0 || config.peakRateUsd < 0) throw new Error('Tariffs cannot be negative.');
+
+  const siteTypes: SiteType[] = ['residential', 'office', 'commercial'];
+  const seasons: SeasonType[] = ['summer', 'equinox', 'winter'];
+  if (!siteTypes.includes(config.siteType) || !seasons.includes(config.season)) throw new Error('Select a supported site type and season.');
+
+  if (inputs.siteProfile) {
+    if (inputs.siteProfile.length !== 96) throw new Error('Site profile must contain exactly 96 15-minute intervals.');
+    inputs.siteProfile.forEach((point, index) => {
+      const expected = formatStepTime(index);
+      if (!point || typeof point !== 'object') throw new Error('Site profile interval ' + expected + ' is invalid.');
+      if (point.timeLabel !== expected) throw new Error('Site profile interval ' + (index + 1) + ' must be ' + expected + '.');
+      for (const [name, value] of Object.entries(point)) {
+        if (name === 'timeLabel') continue;
+        if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+          throw new Error('Site profile ' + name + ' at ' + expected + ' must be finite and non-negative.');
+        }
+      }
+    });
+  }
+
+  if (inputs.vehicleSessions) {
+    if (inputs.vehicleSessions.length > 120) throw new Error('Vehicle schedule is limited to 120 sessions per day.');
+    const ids = new Set<string>();
+    inputs.vehicleSessions.forEach((session, index) => {
+      const row = index + 1;
+      if (!session || typeof session.id !== 'string' || !session.id.trim() || ids.has(session.id)) throw new Error('Vehicle session ' + row + ' must have a unique, non-empty ID.');
+      ids.add(session.id);
+      const values = [session.arrivalStep, session.departureStep, session.batteryCapacityKwh, session.initialSocPct, session.energyNeedKwh, session.maxChargeKw];
+      if (values.some((value) => !Number.isFinite(value))) throw new Error('Vehicle session ' + row + ' contains a non-finite value.');
+      if (!Number.isInteger(session.arrivalStep) || session.arrivalStep < 0 || session.arrivalStep > 95 ||
+          !Number.isInteger(session.departureStep) || session.departureStep <= session.arrivalStep || session.departureStep > session.arrivalStep + 95) {
+        throw new Error('Vehicle session ' + row + ' must have a valid arrival and a departure within the next 24 hours.');
+      }
+      if (session.batteryCapacityKwh <= 0 || session.initialSocPct < 0 || session.initialSocPct > 100 ||
+          session.energyNeedKwh <= 0 || session.energyNeedKwh > session.batteryCapacityKwh * (1 - session.initialSocPct / 100) ||
+          session.maxChargeKw <= 0) {
+        throw new Error('Vehicle session ' + row + ' has an invalid battery, state of charge, energy request, or charge-power limit.');
+      }
+    });
+  }
+}
+
 export function runSimulation(config: SimulationConfig, inputs: SimulationInputs = {}): SimulationResult {
-  const transformerActiveCapKw =
-    config.transformerKva * config.powerFactor * (config.continuousLimitPct / 100);
+  validateSimulationInputs(config, inputs);
+  const staticImportLimitKw =
+    config.transformerKva * config.powerFactor * (config.staticImportLimitPct / 100);
   const minPilotKwPerEv = getMinPilotKw(config.chargerPowerKw);
 
-  if (inputs.siteProfile && inputs.siteProfile.length !== 96) {
-    throw new Error('Site profile must contain exactly 96 15-minute intervals.');
-  }
   const buildingLoads: number[] = [];
   const solarPvs: number[] = [];
   const tariffs: number[] = [];
@@ -613,7 +663,7 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
     config,
     buildingLoads,
     solarPvs,
-    transformerActiveCapKw,
+    staticImportLimitKw,
     minPilotKwPerEv,
     tariffs,
     inputs.vehicleSessions,
@@ -623,7 +673,7 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
     config,
     buildingLoads,
     solarPvs,
-    transformerActiveCapKw,
+    staticImportLimitKw,
     minPilotKwPerEv,
     tariffs,
     inputs.vehicleSessions,
@@ -633,7 +683,7 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
     config,
     buildingLoads,
     solarPvs,
-    transformerActiveCapKw,
+    staticImportLimitKw,
     minPilotKwPerEv,
     tariffs,
     inputs.vehicleSessions,
@@ -643,7 +693,7 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
     'uncontrolled',
     'Uncontrolled (Dumb)',
     config,
-    transformerActiveCapKw,
+    staticImportLimitKw,
     buildingLoads,
     solarPvs,
     tariffs,
@@ -651,14 +701,13 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
     unctrl.evLoads,
     unctrl.totalDelivered,
     unctrl.totalRequested,
-    0,
   );
 
   const dlmEqualMetrics = computeStrategyMetrics(
     'dlm_equal',
     'Equal-Share DLM',
     config,
-    transformerActiveCapKw,
+    staticImportLimitKw,
     buildingLoads,
     solarPvs,
     tariffs,
@@ -666,14 +715,13 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
     dlmEq.evLoads,
     dlmEq.totalDelivered,
     dlmEq.totalRequested,
-    uncontrolledMetrics.requiredUpgradeKva,
   );
 
   const dlmSmartMetrics = computeStrategyMetrics(
     'dlm_smart',
     'Smart Solar + TOU DLM',
     config,
-    transformerActiveCapKw,
+    staticImportLimitKw,
     buildingLoads,
     solarPvs,
     tariffs,
@@ -681,7 +729,6 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
     dlmSm.evLoads,
     dlmSm.totalDelivered,
     dlmSm.totalRequested,
-    uncontrolledMetrics.requiredUpgradeKva,
   );
 
   const intervals: IntervalPoint[] = [];
@@ -691,7 +738,7 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
       step,
       timeLabel: inputs.siteProfile?.[step].timeLabel ?? formatStepTime(step),
       hour,
-      transformerCapKw: transformerActiveCapKw,
+      staticImportLimitKw: staticImportLimitKw,
       buildingLoadKw: buildingLoads[step],
       solarPvKw: solarPvs[step],
       evLoadUncontrolledKw: unctrl.evLoads[step],
@@ -711,7 +758,7 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
 
   return {
     config,
-    transformerActiveCapKw,
+    staticImportLimitKw,
     minPilotKwPerEv,
     intervals,
     uncontrolled: uncontrolledMetrics,

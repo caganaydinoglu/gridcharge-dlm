@@ -28,8 +28,8 @@ export const SingleLineSchematic: React.FC<SingleLineSchematicProps> = ({
   const bays: BaySnapshot[] =
     activeDlmView === 'dlm_smart' ? point.smartBays : point.equalBays;
 
-  const txUtilPct = Math.min(130, (gridKw / point.transformerCapKw) * 100);
-  const unctrlUtilPct = (point.netGridUncontrolledKw / point.transformerCapKw) * 100;
+  const txUtilPct = Math.min(130, (gridKw / point.staticImportLimitKw) * 100);
+  const unctrlUtilPct = (point.netGridUncontrolledKw / point.staticImportLimitKw) * 100;
   const txKvaLoad = gridKw / powerFactor;
 
   const statusBadge = (status: BaySnapshot['status']) => {
@@ -121,7 +121,7 @@ export const SingleLineSchematic: React.FC<SingleLineSchematicProps> = ({
           </div>
           <div className="mt-1.5 flex justify-between text-[11px] tabular-nums text-gray-500 dark:text-zinc-500">
             <span>{txKvaLoad.toFixed(1)} kVA</span>
-            <span>Limit: {point.transformerCapKw.toFixed(0)} kW</span>
+            <span>Limit: {point.staticImportLimitKw.toFixed(0)} kW</span>
           </div>
         </div>
 
@@ -194,7 +194,7 @@ export const SingleLineSchematic: React.FC<SingleLineSchematicProps> = ({
             <div
               className="h-full bg-slate-500 dark:bg-zinc-500 transition-all duration-300"
               style={{
-                width: `${Math.min(100, (point.buildingLoadKw / point.transformerCapKw) * 100)}%`,
+                width: `${Math.min(100, (point.buildingLoadKw / point.staticImportLimitKw) * 100)}%`,
               }}
             />
           </div>

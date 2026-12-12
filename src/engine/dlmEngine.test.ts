@@ -8,24 +8,40 @@ describe('GridCharge DLM Physics Engine', () => {
     expect(getMinPilotKw(22)).toBeCloseTo(4.16, 2);
   });
 
-  it('produces 96 15-minute intervals and detects uncontrolled transformer overload', () => {
+  it('rejects invalid settings and imported data before calculating metrics', () => {
+    expect(() => runSimulation({ ...DEFAULT_CONFIG, transformerKva: 0 })).toThrow('Transformer rating');
+    expect(() => runSimulation({ ...DEFAULT_CONFIG, powerFactor: Number.NaN })).toThrow('finite number');
+    expect(() =>
+      runSimulation(DEFAULT_CONFIG, {
+        siteProfile: Array.from({ length: 96 }, (_, index) => ({
+          timeLabel: String(Math.floor(index / 4)).padStart(2, '0') + ':' + String((index % 4) * 15).padStart(2, '0'),
+          buildingLoadKw: index === 20 ? Number.NaN : 0,
+          solarPvKw: 0,
+          tariffUsdPerKwh: 0,
+          gridCarbonGPerKwh: 0,
+        })),
+      }),
+    ).toThrow('finite and non-negative');
+  });
+
+  it('produces 96 intervals and detects uncontrolled static-limit exceedance', () => {
     const result = runSimulation(DEFAULT_CONFIG);
     expect(result.intervals).toHaveLength(96);
-    expect(result.uncontrolled.overloadIntervals).toBeGreaterThan(0);
-    expect(result.uncontrolled.requiresTransformerUpgrade).toBe(true);
+    expect(result.uncontrolled.limitExceedanceIntervals).toBeGreaterThan(0);
+    expect(result.uncontrolled.exceedsStaticLimit).toBe(true);
   });
 
-  it('keeps DLM strategies strictly within transformer continuous active power cap', () => {
+  it('keeps DLM strategies within the entered static site-import threshold', () => {
     const result = runSimulation(DEFAULT_CONFIG);
-    expect(result.dlmEqual.overloadIntervals).toBe(0);
-    expect(result.dlmSmart.overloadIntervals).toBe(0);
-    expect(result.dlmEqual.peakGridImportKw).toBeLessThanOrEqual(result.transformerActiveCapKw + 0.05);
-    expect(result.dlmSmart.peakGridImportKw).toBeLessThanOrEqual(result.transformerActiveCapKw + 0.05);
+    expect(result.dlmEqual.limitExceedanceIntervals).toBe(0);
+    expect(result.dlmSmart.limitExceedanceIntervals).toBe(0);
+    expect(result.dlmEqual.peakGridImportKw).toBeLessThanOrEqual(result.staticImportLimitKw + 0.05);
+    expect(result.dlmSmart.peakGridImportKw).toBeLessThanOrEqual(result.staticImportLimitKw + 0.05);
   });
 
-  it('avoids transformer upgrade CapEx under DLM when uncontrolled overloads', () => {
+  it('keeps controlled charging below the static threshold in the default scenario', () => {
     const result = runSimulation(DEFAULT_CONFIG);
-    expect(result.dlmSmart.avoidedCapexUsd).toBeGreaterThan(0);
+    expect(result.dlmSmart.exceedsStaticLimit).toBe(false);
     expect(result.dlmSmart.fulfillmentPct).toBeGreaterThan(95);
   });
 

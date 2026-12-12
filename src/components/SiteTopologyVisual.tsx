@@ -22,7 +22,7 @@ export const SiteTopologyVisual: React.FC<SiteTopologyVisualProps> = ({
   const evKw =
     activeDlmView === 'dlm_smart' ? point.evLoadDlmSmartKw : point.evLoadDlmEqualKw;
   const utilizationPct =
-    point.transformerCapKw > 0 ? (gridKw / point.transformerCapKw) * 100 : 0;
+    point.staticImportLimitKw > 0 ? (gridKw / point.staticImportLimitKw) * 100 : 0;
   const bays = activeDlmView === 'dlm_smart' ? point.smartBays : point.equalBays;
   const activeBayCount = bays.filter(
     (bay) => bay.status === 'charging' || bay.status === 'taper',
