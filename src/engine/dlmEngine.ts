@@ -508,7 +508,6 @@ function simulateStrategy(
 function computeStrategyMetrics(
   strategy: ControlStrategy,
   label: string,
-  config: SimulationConfig,
   staticImportLimitKw: number,
   buildingLoads: number[],
   solarPvs: number[],
@@ -692,7 +691,6 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
   const uncontrolledMetrics = computeStrategyMetrics(
     'uncontrolled',
     'Uncontrolled (Dumb)',
-    config,
     staticImportLimitKw,
     buildingLoads,
     solarPvs,
@@ -706,7 +704,6 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
   const dlmEqualMetrics = computeStrategyMetrics(
     'dlm_equal',
     'Equal-Share DLM',
-    config,
     staticImportLimitKw,
     buildingLoads,
     solarPvs,
@@ -720,7 +717,6 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
   const dlmSmartMetrics = computeStrategyMetrics(
     'dlm_smart',
     'Smart Solar + TOU DLM',
-    config,
     staticImportLimitKw,
     buildingLoads,
     solarPvs,
