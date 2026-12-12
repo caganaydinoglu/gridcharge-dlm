@@ -463,12 +463,12 @@ export function App() {
         </div>
       </main>
 
-      {/* CGN Engineering Footer */}
+      {/* CGN Footer */}
       <footer className="mt-8 border-t border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900">
         <div className="mx-auto flex max-w-[1400px] flex-wrap items-center justify-between gap-4 px-4 py-4 sm:px-6 text-xs text-gray-500 dark:text-zinc-400">
           <div className="flex items-center gap-2.5">
             <img src={logoSrc} alt="CGN Logo" className="h-5 w-5 object-contain" />
-            <span className="font-semibold text-gray-800 dark:text-zinc-200">CGN Engineering</span>
+            <span className="font-semibold text-gray-800 dark:text-zinc-200">CGN</span>
             <span>·</span>
             <span>Built by Çağan Aydınoğlu</span>
           </div>
