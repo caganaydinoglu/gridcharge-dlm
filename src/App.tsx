@@ -13,6 +13,7 @@ import { ParameterPanel } from './components/ParameterPanel';
 import { ProfileImportPanel } from './components/ProfileImportPanel';
 import { MethodologyPanel } from './components/MethodologyPanel';
 import { SingleLineSchematic } from './components/SingleLineSchematic';
+import { SiteTopologyVisual } from './components/SiteTopologyVisual';
 
 type ActiveTab = 'overview' | 'bays' | 'methodology';
 
@@ -375,6 +376,14 @@ export function App() {
               />
             ) : (
               <>
+                <SiteTopologyVisual
+                  point={selectedPoint}
+                  transformerKva={config.transformerKva}
+                  solarPvKwp={config.solarPvKwp}
+                  activeDlmView={activeDlmView}
+                  numChargers={config.numChargers}
+                />
+
                 <SingleLineSchematic
                   point={selectedPoint}
                   transformerKva={config.transformerKva}
