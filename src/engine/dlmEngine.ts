@@ -570,14 +570,69 @@ function computeStrategyMetrics(
   };
 }
 
+function validateSimulationInputs(config: SimulationConfig, inputs: SimulationInputs): void {
+  const numericConfig = Object.entries(config).filter(([, value]) => typeof value === 'number') as [string, number][];
+  for (const [name, value] of numericConfig) {
+    if (!Number.isFinite(value)) throw new Error('Simulation setting ' + name + ' must be a finite number.');
+  }
+  if (config.transformerKva <= 0) throw new Error('Transformer rating must be greater than zero.');
+  if (config.powerFactor <= 0 || config.powerFactor > 1) throw new Error('Power factor must be greater than 0 and at most 1.');
+  if (config.continuousLimitPct <= 0 || config.continuousLimitPct > 100) throw new Error('Static site import limit must be between 0 and 100%.');
+  if (config.peakBuildingLoadKw < 0 || config.solarPvKwp < 0) throw new Error('Building load and PV capacity cannot be negative.');
+  if (config.pvPerformanceRatio < 0 || config.pvPerformanceRatio > 1.5) throw new Error('PV performance ratio must be between 0 and 1.5.');
+  if (!Number.isInteger(config.numChargers) || config.numChargers < 1 || config.numChargers > 200) throw new Error('EVSE port count must be an integer from 1 to 200.');
+  if (!Number.isInteger(config.numVehicles) || config.numVehicles < 0 || config.numVehicles > 120) throw new Error('Modeled vehicle count must be an integer from 0 to 120.');
+  if (config.chargerPowerKw <= 0 || config.batteryCapacityKwh <= 0) throw new Error('Charger power and battery capacity must be greater than zero.');
+  if (config.avgEnergyNeedKwh < 0 || config.avgEnergyNeedKwh > config.batteryCapacityKwh) throw new Error('Average energy request must be between zero and battery capacity.');
+  if (config.chargerEfficiency <= 0 || config.chargerEfficiency > 1) throw new Error('Charging efficiency must be greater than zero and at most 100%.');
+  if (config.offPeakRateUsd < 0 || config.midPeakRateUsd < 0 || config.peakRateUsd < 0) throw new Error('Tariffs cannot be negative.');
+
+  const siteTypes: SiteType[] = ['residential', 'office', 'commercial'];
+  const seasons: SeasonType[] = ['summer', 'equinox', 'winter'];
+  if (!siteTypes.includes(config.siteType) || !seasons.includes(config.season)) throw new Error('Select a supported site type and season.');
+
+  if (inputs.siteProfile) {
+    if (inputs.siteProfile.length !== 96) throw new Error('Site profile must contain exactly 96 15-minute intervals.');
+    inputs.siteProfile.forEach((point, index) => {
+      const expected = formatStepTime(index);
+      if (point.timeLabel !== expected) throw new Error('Site profile interval ' + (index + 1) + ' must be ' + expected + '.');
+      for (const [name, value] of Object.entries(point)) {
+        if (name === 'timeLabel') continue;
+        if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
+          throw new Error('Site profile ' + name + ' at ' + expected + ' must be finite and non-negative.');
+        }
+      }
+    });
+  }
+
+  if (inputs.vehicleSessions) {
+    if (inputs.vehicleSessions.length > 120) throw new Error('Vehicle schedule is limited to 120 sessions per day.');
+    const ids = new Set<string>();
+    inputs.vehicleSessions.forEach((session, index) => {
+      const row = index + 1;
+      if (!session.id.trim() || ids.has(session.id)) throw new Error('Vehicle session ' + row + ' must have a unique, non-empty ID.');
+      ids.add(session.id);
+      const values = [session.arrivalStep, session.departureStep, session.batteryCapacityKwh, session.initialSocPct, session.energyNeedKwh, session.maxChargeKw];
+      if (values.some((value) => !Number.isFinite(value))) throw new Error('Vehicle session ' + row + ' contains a non-finite value.');
+      if (!Number.isInteger(session.arrivalStep) || session.arrivalStep < 0 || session.arrivalStep > 95 ||
+          !Number.isInteger(session.departureStep) || session.departureStep <= session.arrivalStep || session.departureStep > session.arrivalStep + 95) {
+        throw new Error('Vehicle session ' + row + ' must have a valid arrival and a departure within the next 24 hours.');
+      }
+      if (session.batteryCapacityKwh <= 0 || session.initialSocPct < 0 || session.initialSocPct > 100 ||
+          session.energyNeedKwh <= 0 || session.energyNeedKwh > session.batteryCapacityKwh * (1 - session.initialSocPct / 100) ||
+          session.maxChargeKw <= 0) {
+        throw new Error('Vehicle session ' + row + ' has an invalid battery, state of charge, energy request, or charge-power limit.');
+      }
+    });
+  }
+}
+
 export function runSimulation(config: SimulationConfig, inputs: SimulationInputs = {}): SimulationResult {
+  validateSimulationInputs(config, inputs);
   const transformerActiveCapKw =
     config.transformerKva * config.powerFactor * (config.continuousLimitPct / 100);
   const minPilotKwPerEv = getMinPilotKw(config.chargerPowerKw);
 
-  if (inputs.siteProfile && inputs.siteProfile.length !== 96) {
-    throw new Error('Site profile must contain exactly 96 15-minute intervals.');
-  }
   const buildingLoads: number[] = [];
   const solarPvs: number[] = [];
   const tariffs: number[] = [];
