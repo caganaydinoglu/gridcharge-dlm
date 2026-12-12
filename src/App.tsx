@@ -339,11 +339,9 @@ export function App() {
         {/* Engineering Feasibility Verdict */}
         <section
           className={`rounded-lg border px-4 py-3 text-xs ${
-            engineeringVerdict.tone === 'pass'
-              ? 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/70 dark:bg-emerald-950/30 text-emerald-950 dark:text-emerald-200'
-              : engineeringVerdict.tone === 'warn'
-                ? 'border-red-200 dark:border-red-900/60 bg-red-50/70 dark:bg-red-950/30 text-red-950 dark:text-red-200'
-                : 'border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-gray-800 dark:text-zinc-200'
+            engineeringVerdict.tone === 'warn'
+              ? 'border-red-200 dark:border-red-900/60 bg-red-50/70 dark:bg-red-950/30 text-red-950 dark:text-red-200'
+              : 'border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-gray-800 dark:text-zinc-200'
           }`}
         >
           <span className="font-semibold">{engineeringVerdict.title}: </span>
