@@ -148,7 +148,7 @@ export function App() {
     }
     if (result.uncontrolled.requiresTransformerUpgrade && !activeMetrics.requiresTransformerUpgrade) {
       return {
-        tone: 'neutral' as const,
+        tone: 'pass' as const,
         title: 'Below the entered static limit in this scenario',
         body: `${activeMetrics.label} lowers modeled peak grid demand from ${result.uncontrolled.peakGridImportKw.toFixed(1)} kW to ${activeMetrics.peakGridImportKw.toFixed(1)} kW. The displayed upgrade-cost difference is a screening estimate from the entered $/kVA assumption, not a quote or engineering approval.`,
       };
