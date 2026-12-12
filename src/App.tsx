@@ -14,8 +14,9 @@ import { ProfileImportPanel } from './components/ProfileImportPanel';
 import { MethodologyPanel } from './components/MethodologyPanel';
 import { SingleLineSchematic } from './components/SingleLineSchematic';
 import { SiteTopologyVisual } from './components/SiteTopologyVisual';
+import { GuidePanel } from './components/GuidePanel';
 
-type ActiveTab = 'overview' | 'bays' | 'methodology';
+type ActiveTab = 'overview' | 'bays' | 'guide' | 'methodology';
 
 export function App() {
   const [config, setConfig] = useState<SimulationConfig>(DEFAULT_CONFIG);
@@ -200,9 +201,10 @@ export function App() {
             <nav className="hidden items-center gap-1 md:flex print:hidden">
               {(
                 [
-                  { id: 'overview', label: 'Load & Busbar' },
-                  { id: 'bays', label: 'EVSE Bay Matrix' },
-                  { id: 'methodology', label: 'Methodology & Standards' },
+                  { id: 'overview', label: 'Overview' },
+                  { id: 'bays', label: 'EVSE Ports' },
+                  { id: 'guide', label: 'How It Works' },
+                  { id: 'methodology', label: 'Model Notes' },
                 ] as { id: ActiveTab; label: string }[]
               ).map((tab) => (
                 <button
@@ -271,7 +273,45 @@ export function App() {
         </div>
       </header>
 
+      <div className="border-b border-gray-200 px-4 py-2 dark:border-zinc-800 md:hidden print:hidden">
+        <label className="sr-only" htmlFor="mobile-page-section">Page section</label>
+        <select
+          id="mobile-page-section"
+          value={activeTab}
+          onChange={(event) => setActiveTab(event.target.value as ActiveTab)}
+          className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-xs text-gray-800 dark:border-zinc-700 dark:bg-zinc-950 dark:text-zinc-200"
+        >
+          <option value="overview">Overview</option>
+          <option value="bays">EVSE Ports</option>
+          <option value="guide">How It Works</option>
+          <option value="methodology">Model Notes</option>
+        </select>
+      </div>
+
       <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-5 sm:px-6 space-y-5">
+        {activeTab === 'overview' && (
+          <section className="flex flex-wrap items-end justify-between gap-4 border-b border-gray-200 pb-4 dark:border-zinc-800">
+            <div className="max-w-3xl">
+              <h2 className="text-base font-semibold text-gray-900 dark:text-zinc-100">
+                See how EV charging changes a site's grid demand
+              </h2>
+              <p className="mt-1 text-xs leading-5 text-gray-600 dark:text-zinc-400">
+                Choose a preset or edit the site inputs. Then compare peak grid demand, energy
+                delivered, and waiting vehicles across three charging strategies.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveTab('guide')}
+              className="text-xs font-medium text-sky-700 underline decoration-sky-300 underline-offset-4 hover:text-sky-900 dark:text-sky-400 dark:decoration-sky-800 dark:hover:text-sky-300"
+            >
+              How to use this tool
+            </button>
+          </section>
+        )}
+
+        {(activeTab === 'overview' || activeTab === 'bays') && (
+          <>
         {/* Engineering Feasibility Verdict */}
         <section
           className={`rounded-lg border px-4 py-3 text-xs ${
@@ -355,21 +395,30 @@ export function App() {
             </div>
           </div>
         </section>
+          </>
+        )}
 
         {/* Main Split Layout */}
-        <div className="grid gap-5 lg:grid-cols-12">
-          <div className="lg:col-span-3 print:hidden">
-            <ParameterPanel config={config} onChange={setConfig} />
-            <ProfileImportPanel
-              siteProfile={siteProfile}
-              vehicleSessions={vehicleSessions}
-              onSiteProfileChange={setSiteProfile}
-              onVehicleSessionsChange={setVehicleSessions}
-            />
-          </div>
+        <div className={activeTab === 'guide' ? 'grid gap-5' : 'grid gap-5 lg:grid-cols-12'}>
+          {activeTab !== 'guide' && (
+            <div className="lg:col-span-3 print:hidden">
+              <ParameterPanel config={config} onChange={setConfig} />
+              <ProfileImportPanel
+                siteProfile={siteProfile}
+                vehicleSessions={vehicleSessions}
+                onSiteProfileChange={setSiteProfile}
+                onVehicleSessionsChange={setVehicleSessions}
+              />
+            </div>
+          )}
 
-          <div className="space-y-5 lg:col-span-9 print:col-span-12">
-            {activeTab === 'methodology' ? (
+          <div className={activeTab === 'guide' ? 'w-full' : 'space-y-5 lg:col-span-9 print:col-span-12'}>
+            {activeTab === 'guide' ? (
+              <GuidePanel
+                onBackToOverview={() => setActiveTab('overview')}
+                onOpenMethodology={() => setActiveTab('methodology')}
+              />
+            ) : activeTab === 'methodology' ? (
               <MethodologyPanel
                 minPilotKwPerEv={result.minPilotKwPerEv}
                 transformerActiveCapKw={result.transformerActiveCapKw}
