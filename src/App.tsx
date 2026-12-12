@@ -166,7 +166,7 @@ export function App() {
     if (result.uncontrolled.exceedsStaticLimit && !activeMetrics.exceedsStaticLimit) {
       return {
         tone: 'neutral' as const,
-        title: 'Modeled peak is below the entered static limit',
+        title: 'Modeled peak is at or below the entered static limit',
         body: `${activeMetrics.label} peaks at ${activeMetrics.peakGridImportKw.toFixed(1)} kW against the entered ${result.staticImportLimitKw.toFixed(1)} kW threshold. This comparison does not establish transformer thermal or equipment suitability.`,
       };
     }
@@ -381,7 +381,7 @@ export function App() {
             </div>
             <div className="mt-0.5 text-[11px] text-gray-500 dark:text-zinc-500">
               {activeMetrics.limitExceedanceIntervals === 0
-                ? '0 modeled cap exceedances'
+                ? '0 modeled static-limit exceedances'
                 : `${activeMetrics.limitExceedanceIntervals} overload intervals`}
             </div>
           </div>
