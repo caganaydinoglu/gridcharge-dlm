@@ -20,6 +20,7 @@ export const SingleLineSchematic: React.FC<SingleLineSchematicProps> = ({
   activeDlmView,
   showBayMatrix = false,
 }) => {
+
   const gridKw =
     activeDlmView === 'dlm_smart' ? point.netGridDlmSmartKw : point.netGridDlmEqualKw;
   const evKw =
@@ -112,7 +113,7 @@ export const SingleLineSchematic: React.FC<SingleLineSchematicProps> = ({
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-zinc-800">
             <div
-              className={`h-full transition-all ${
+              className={`h-full transition-all duration-300 ${
                 txUtilPct > 100 ? 'bg-red-500' : 'bg-sky-600 dark:bg-sky-500'
               }`}
               style={{ width: `${Math.min(100, txUtilPct)}%` }}
@@ -136,7 +137,7 @@ export const SingleLineSchematic: React.FC<SingleLineSchematicProps> = ({
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-zinc-800">
             <div
-              className="h-full bg-emerald-600 dark:bg-emerald-500 transition-all"
+              className="h-full bg-emerald-600 dark:bg-emerald-500 transition-all duration-300"
               style={{
                 width: `${solarPvKwp > 0 ? Math.min(100, (point.solarPvKw / solarPvKwp) * 100) : 0}%`,
               }}
@@ -147,14 +148,37 @@ export const SingleLineSchematic: React.FC<SingleLineSchematicProps> = ({
           </div>
         </div>
 
-        {/* Busbar Node */}
+        {/* Animated Busbar Node */}
         <div className="md:col-span-1 flex flex-col items-center justify-center py-1">
           <div className="hidden md:flex flex-col items-center">
-            <span className="text-[10px] font-medium text-gray-400 dark:text-zinc-500">400V</span>
-            <div className="my-1 h-10 w-0.5 bg-gray-300 dark:bg-zinc-700" />
+            <span className="text-[10px] font-medium text-sky-600 dark:text-sky-400">400V</span>
+            <svg width="16" height="44" viewBox="0 0 16 44" className="my-1" aria-hidden="true">
+              <line
+                x1="8"
+                y1="2"
+                x2="8"
+                y2="42"
+                stroke="currentColor"
+                strokeOpacity="0.2"
+                strokeWidth="3"
+                strokeLinecap="round"
+                className="text-sky-500"
+              />
+              <line
+                x1="8"
+                y1="2"
+                x2="8"
+                y2="42"
+                stroke="currentColor"
+                strokeWidth="3"
+                strokeDasharray="6 10"
+                strokeLinecap="round"
+                className="text-sky-500 animate-grid-flow"
+              />
+            </svg>
             <span className="text-[10px] font-medium text-gray-400 dark:text-zinc-500">BUS</span>
           </div>
-          <div className="md:hidden h-0.5 w-full bg-gray-300 dark:bg-zinc-700" />
+          <div className="md:hidden h-0.5 w-full bg-sky-500/40" />
         </div>
 
         {/* Building Load */}
@@ -168,7 +192,7 @@ export const SingleLineSchematic: React.FC<SingleLineSchematicProps> = ({
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-zinc-800">
             <div
-              className="h-full bg-slate-500 dark:bg-zinc-500 transition-all"
+              className="h-full bg-slate-500 dark:bg-zinc-500 transition-all duration-300"
               style={{
                 width: `${Math.min(100, (point.buildingLoadKw / point.transformerCapKw) * 100)}%`,
               }}
@@ -195,7 +219,7 @@ export const SingleLineSchematic: React.FC<SingleLineSchematicProps> = ({
           </div>
           <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-zinc-800">
             <div
-              className="h-full bg-sky-600 dark:bg-sky-500 transition-all"
+              className="h-full bg-sky-600 dark:bg-sky-500 transition-all duration-300"
               style={{
                 width: `${Math.min(
                   100,
@@ -213,44 +237,74 @@ export const SingleLineSchematic: React.FC<SingleLineSchematicProps> = ({
 
       {/* Optional Full Bay Matrix */}
       {showBayMatrix && (
-        <div className="border-t border-gray-100 dark:border-zinc-800 pt-4">
-          <div className="mb-2.5 flex items-center justify-between text-xs">
-            <span className="font-semibold text-gray-800 dark:text-zinc-200">
-              Port-Level Dispatch Status ({bays.length} EVSE Ports)
-            </span>
-            <div className="flex items-center gap-3 text-[11px] text-gray-600 dark:text-zinc-400">
-              <span className="flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-sky-600 dark:bg-sky-400" /> Charging
+        <div className="border-t border-gray-100 dark:border-zinc-800 pt-4 space-y-4">
+          <div>
+            <div className="mb-2.5 flex items-center justify-between text-xs">
+              <span className="font-semibold text-gray-800 dark:text-zinc-200">
+                Port-Level Dispatch Status ({bays.length} EVSE Ports)
               </span>
-              <span className="flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-indigo-500" /> CV Taper (&gt;80%)
-              </span>
-              <span className="flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-red-500" /> Queued (6 A Floor)
-              </span>
-              <span className="flex items-center gap-1">
-                <span className="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400" /> Complete
-              </span>
-            </div>
-          </div>
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
-            {bays.slice(0, 24).map((b) => (
-              <div
-                key={b.bayId}
-                className={`rounded border p-2 text-[11px] ${statusBadge(b.status)}`}
-              >
-                <div className="flex items-center justify-between font-medium">
-                  <span>Bay {b.bayId.toString().padStart(2, '0')}</span>
-                  <span className="text-[10px]">{statusText(b.status)}</span>
-                </div>
-                <div className="mt-1 flex items-center justify-between tabular-nums">
-                  <span className="font-semibold">
-                    {b.powerKw > 0 ? `${b.powerKw.toFixed(1)} kW` : '—'}
-                  </span>
-                  <span>{b.status !== 'idle' ? `${b.socPct.toFixed(0)}% SoC` : ''}</span>
-                </div>
+              <div className="flex items-center gap-3 text-[11px] text-gray-600 dark:text-zinc-400">
+                <span className="flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-sky-600 dark:bg-sky-400" /> Charging
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-indigo-500" /> CV Taper (&gt;80%)
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-red-500" /> Queued (6 A Floor)
+                </span>
+                <span className="flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-emerald-600 dark:bg-emerald-400" /> Complete
+                </span>
               </div>
-            ))}
+            </div>
+            <div className="grid grid-cols-3 gap-2 sm:grid-cols-6 lg:grid-cols-8">
+              {bays.slice(0, 24).map((b) => {
+                const isActive = b.status === 'charging' || b.status === 'taper';
+                return (
+                  <div
+                    key={b.bayId}
+                    className={`rounded border p-2 text-[11px] transition-all duration-300 ${statusBadge(b.status)}`}
+                  >
+                    <div className="flex items-center justify-between font-medium">
+                      <span className="flex items-center gap-1">
+                        {isActive && (
+                          <span
+                            className={`h-1.5 w-1.5 rounded-full animate-pulse ${
+                              b.status === 'taper' ? 'bg-indigo-500' : 'bg-sky-500'
+                            }`}
+                          />
+                        )}
+                        Bay {b.bayId.toString().padStart(2, '0')}
+                      </span>
+                      <span className="text-[10px]">{statusText(b.status)}</span>
+                    </div>
+                    <div className="mt-1 flex items-center justify-between tabular-nums">
+                      <span className="font-semibold">
+                        {b.powerKw > 0 ? `${b.powerKw.toFixed(1)} kW` : '—'}
+                      </span>
+                      <span>{b.status !== 'idle' ? `${b.socPct.toFixed(0)}%` : ''}</span>
+                    </div>
+                    {b.status !== 'idle' && (
+                      <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-black/10 dark:bg-white/10">
+                        <div
+                          className={`h-full rounded-full transition-all duration-500 ${
+                            b.status === 'complete'
+                              ? 'bg-emerald-500'
+                              : b.status === 'taper'
+                                ? 'bg-indigo-500'
+                                : b.status === 'queued'
+                                  ? 'bg-red-500'
+                                  : 'bg-sky-500'
+                          }`}
+                          style={{ width: `${Math.min(100, Math.max(4, b.socPct))}%` }}
+                        />
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           </div>
         </div>
       )}
