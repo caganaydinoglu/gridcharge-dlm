@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://caganaydinoglu.github.io/gridcharge-dlm/</loc>
+    <lastmod>2026-12-13</lastmod>
+  </url>
+  <url>
+    <loc>https://caganaydinoglu.github.io/gridcharge-dlm/guide/</loc>
+    <lastmod>2026-12-13</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://caganaydinoglu.github.io/gridcharge-dlm/guide/" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://caganaydinoglu.github.io/gridcharge-dlm/tr/rehber/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://caganaydinoglu.github.io/gridcharge-dlm/guide/" />
+  </url>
+  <url>
+    <loc>https://caganaydinoglu.github.io/gridcharge-dlm/tr/rehber/</loc>
+    <lastmod>2026-12-13</lastmod>
+    <xhtml:link rel="alternate" hreflang="en" href="https://caganaydinoglu.github.io/gridcharge-dlm/guide/" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://caganaydinoglu.github.io/gridcharge-dlm/tr/rehber/" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://caganaydinoglu.github.io/gridcharge-dlm/guide/" />
+  </url>
+</urlset>

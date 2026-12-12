@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EV Charging Load Management: Site Screening Guide | GridCharge DLM</title>
+    <meta
+      name="description"
+      content="A practical engineering guide to EV charging load management, transformer limits, 15-minute site profiles, and screening peak demand."
+    />
+    <link rel="canonical" href="https://caganaydinoglu.github.io/gridcharge-dlm/guide/" />
+    <link rel="alternate" hreflang="en" href="https://caganaydinoglu.github.io/gridcharge-dlm/guide/" />
+    <link rel="alternate" hreflang="tr" href="https://caganaydinoglu.github.io/gridcharge-dlm/tr/rehber/" />
+    <link rel="alternate" hreflang="x-default" href="https://caganaydinoglu.github.io/gridcharge-dlm/guide/" />
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg" />
+    <meta property="og:type" content="article" />
+    <meta property="og:title" content="EV Charging Load Management: Site Screening Guide" />
+    <meta property="og:description" content="Learn how to compare EV charging schedules with building demand, solar production, and an entered transformer limit." />
+    <meta property="og:url" content="https://caganaydinoglu.github.io/gridcharge-dlm/guide/" />
+    <meta property="og:image" content="https://caganaydinoglu.github.io/gridcharge-dlm/gridcharge-site-hero.webp" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "TechArticle",
+        "headline": "EV Charging Load Management: A Practical Site Screening Guide",
+        "description": "A practical engineering guide to screening EV charging against site demand and a user-entered transformer limit.",
+        "datePublished": "2026-12-13",
+        "dateModified": "2026-12-13",
+        "inLanguage": "en",
+        "mainEntityOfPage": "https://caganaydinoglu.github.io/gridcharge-dlm/guide/",
+        "image": "https://caganaydinoglu.github.io/gridcharge-dlm/gridcharge-site-hero.webp",
+        "about": [
+          { "@type": "Thing", "name": "Electric vehicle charging load management" },
+          { "@type": "Thing", "name": "Transformer loading" },
+          { "@type": "Thing", "name": "Commercial solar power" }
+        ]
+      }
+    </script>
+    <style>
+      :root { color-scheme: light; --ink:#18212b; --muted:#536170; --line:#d8dee5; --blue:#174f75; --paper:#fff; --wash:#f4f7f9; }
+      * { box-sizing:border-box; }
+      body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif; }
+      header, main, footer { width:min(100% - 40px, 860px); margin-inline:auto; }
+      header { padding:22px 0; border-bottom:1px solid var(--line); display:flex; justify-content:space-between; gap:16px; }
+      header a, footer a { color:var(--blue); text-decoration:none; }
+      header a:hover, footer a:hover { text-decoration:underline; }
+      main { padding:42px 0 64px; }
+      h1 { max-width:760px; font-size:clamp(2rem,5vw,3rem); line-height:1.12; letter-spacing:-.035em; }
+      h2 { margin-top:2.3em; font-size:1.35rem; line-height:1.3; }
+      h3 { margin-top:1.5em; font-size:1.05rem; }
+      p, li { color:var(--muted); }
+      a { color:var(--blue); }
+      .lede { max-width:740px; font-size:1.15rem; }
+      .equation { overflow-x:auto; padding:15px 18px; border-left:3px solid var(--blue); background:var(--wash); color:var(--ink); font:600 1rem/1.5 ui-monospace,SFMono-Regular,monospace; }
+      table { border-collapse:collapse; width:100%; font-size:.92rem; }
+      th, td { text-align:left; vertical-align:top; padding:12px 10px; border-bottom:1px solid var(--line); }
+      th { color:var(--ink); }
+      td { color:var(--muted); }
+      .note { margin:24px 0; border-left:3px solid #b58a38; padding:12px 16px; background:#fbf8f0; color:#554a35; }
+      .cta { display:inline-block; margin:12px 12px 0 0; padding:10px 15px; background:var(--blue); color:#fff; text-decoration:none; }
+      .cta.secondary { background:transparent; color:var(--blue); border:1px solid var(--line); }
+      footer { padding:20px 0 36px; border-top:1px solid var(--line); font-size:.9rem; }
+      @media(max-width:600px) { header,main,footer { width:min(100% - 28px,860px); } th,td { padding:9px 6px; } }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a href="../" aria-label="GridCharge DLM home"><strong>CGN Engineering</strong> / GridCharge DLM</a>
+      <nav aria-label="Language"><a href="../tr/rehber/" lang="tr">Türkçe</a></nav>
+    </header>
+    <main>
+      <article>
+        <h1>EV charging load management: a practical site screening guide</h1>
+        <p class="lede">
+          Electric vehicle charging adds a new, time-dependent load to a building. This guide explains
+          how GridCharge DLM compares charging schedules with site demand, solar production, and a
+          transformer limit entered by the engineer.
+        </p>
+
+        <h2>What is dynamic load management?</h2>
+        <p>
+          Dynamic load management (DLM) schedules electric vehicle supply equipment (EVSE) so that
+          charging uses available site capacity over time. A controller can reduce, delay, or share
+          charging power among connected vehicles. GridCharge DLM is a planning simulation: it
+          compares scheduling scenarios and does not send commands to real chargers.
+        </p>
+
+        <h2>How the site screening model works</h2>
+        <p>
+          The model divides one day into 96 intervals of 15 minutes. For each interval it combines
+          building demand, PV generation, and EV charging to estimate grid import:
+        </p>
+        <p class="equation">Grid import = max(0, building load + EV load − solar generation)</p>
+        <p>
+          The entered transformer threshold is calculated as nameplate kVA × power factor × the
+          selected limit percentage. It is a fixed active-power cap. It does not model transformer
+          temperature or thermal ageing.
+        </p>
+
+        <h2>Three charging strategies</h2>
+        <table>
+          <thead><tr><th>Scenario</th><th>Scheduling approach</th><th>What it helps compare</th></tr></thead>
+          <tbody>
+            <tr><th>Uncontrolled</th><td>Connected vehicles request power up to their vehicle and port limits.</td><td>A high-coincidence reference case.</td></tr>
+            <tr><th>Equal-share DLM</th><td>Available headroom is shared across eligible connected vehicles.</td><td>A simple load-sharing baseline.</td></tr>
+            <tr><th>Smart Solar + TOU</th><td>A heuristic considers departure urgency, PV, and time-of-use tariff.</td><td>A scenario comparison; it is not an optimized controller.</td></tr>
+          </tbody>
+        </table>
+
+        <h2>What data should an engineer prepare?</h2>
+        <ul>
+          <li>A transformer nameplate rating, power factor, and the static screening limit to compare against.</li>
+          <li>Building demand, solar PV output, tariff, and grid-carbon values at 15-minute intervals.</li>
+          <li>For each vehicle session: arrival and departure, battery capacity, initial state of charge, requested energy, and maximum charge power.</li>
+          <li>The number and power rating of installed EVSE ports.</li>
+        </ul>
+        <p>
+          Without imported data, the tool uses illustrative synthetic profiles. CSV data is read
+          locally in the browser and is not uploaded or saved.
+        </p>
+
+        <h2>How to interpret the results</h2>
+        <ul>
+          <li><strong>Peak grid import:</strong> the highest modeled site import during the day.</li>
+          <li><strong>Energy delivered:</strong> requested vehicle energy supplied by each modeled departure.</li>
+          <li><strong>Waiting vehicles:</strong> vehicles waiting for a free port or modeled electrical headroom.</li>
+          <li><strong>Charging cost:</strong> EV energy cost only; demand charges and building energy bills are excluded.</li>
+        </ul>
+
+        <h2>Important engineering limits</h2>
+        <p>
+          This is a screening estimate, not an interconnection application, transformer thermal study,
+          protection-coordination study, construction design, or utility approval. The model does not
+          calculate winding hot-spot temperature, ambient effects, phase imbalance, voltage drop, or
+          protective-device behavior. Validate real equipment decisions with measured data and a
+          qualified electrical engineer.
+        </p>
+        <p>
+          IEC 60076-7 describes temperature and thermal-ageing considerations for
+          <a href="https://webstore.iec.ch/en/publication/34351" rel="noopener">mineral-oil-immersed transformers</a>.
+          For distribution-network studies, EPRI's
+          <a href="https://opendss.epri.com/opendss_documentation.html" rel="noopener">OpenDSS documentation</a>
+          describes time-series power-flow capabilities.
+        </p>
+
+        <h2>Frequently asked questions</h2>
+        <h3>Does GridCharge DLM calculate transformer temperature?</h3>
+        <p>No. It uses the static kW threshold entered in the scenario and should not be treated as a thermal loading calculation.</p>
+        <h3>Does the app control chargers?</h3>
+        <p>No. It compares simulated charging schedules and has no live meter, charger, or utility connection.</p>
+        <h3>Can I use measured site data?</h3>
+        <p>Yes. The app accepts a 96-row 15-minute site profile and a CSV of vehicle sessions for a one-day screening run.</p>
+
+        <p>
+          <a class="cta" href="../">Open the GridCharge DLM screening tool</a>
+          <a class="cta secondary" href="https://github.com/caganaydinoglu/gridcharge-dlm">View source and model boundaries</a>
+        </p>
+      </article>
+    </main>
+    <footer>
+      GridCharge DLM is an open engineering screening project by CGN Engineering.
+      <a href="../tr/rehber/" lang="tr">Türkçe rehber</a>
+    </footer>
+  </body>
+</html>

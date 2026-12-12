@@ -5,12 +5,82 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="apple-touch-icon" href="./transparent_black_logo.png" />
+    <link rel="canonical" href="https://caganaydinoglu.github.io/gridcharge-dlm/" />
     <meta name="theme-color" content="#0f2942" />
-    <meta name="description" content="GridCharge DLM screening studio for EV charging load management, solar integration, and site power-flow scenarios." />
-    <title>CGN · GridCharge DLM — EV Load Management &amp; Solar Feasibility</title>
+    <meta
+      name="description"
+      content="Screen EV charging impact on site demand. Compare load-management strategies using synthetic or imported 15-minute building, solar, tariff, and vehicle-session data."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="CGN Engineering" />
+    <meta property="og:title" content="GridCharge DLM | EV Charging Load Management Screening" />
+    <meta
+      property="og:description"
+      content="Compare EV charging strategies against a site-entered transformer limit using 15-minute site and vehicle data."
+    />
+    <meta property="og:url" content="https://caganaydinoglu.github.io/gridcharge-dlm/" />
+    <meta
+      property="og:image"
+      content="https://caganaydinoglu.github.io/gridcharge-dlm/gridcharge-site-hero.webp"
+    />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="800" />
+    <meta property="og:image:alt" content="Workplace EV charging site with a solar canopy, building, vehicles, and transformer" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="GridCharge DLM | EV Charging Load Management Screening" />
+    <meta
+      name="twitter:description"
+      content="Compare EV charging strategies against a site-entered transformer limit using measured or synthetic site data."
+    />
+    <meta
+      name="twitter:image"
+      content="https://caganaydinoglu.github.io/gridcharge-dlm/gridcharge-site-hero.webp"
+    />
+    <title>GridCharge DLM | EV Charging Load Management &amp; Site Power Screening</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "GridCharge DLM",
+            "url": "https://caganaydinoglu.github.io/gridcharge-dlm/",
+            "inLanguage": "en",
+            "description": "Browser-based EV charging load-management and site-power screening tool."
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "GridCharge DLM",
+            "alternateName": "GridCharge Dynamic Load Management Screening Studio",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "Web",
+            "isAccessibleForFree": true,
+            "url": "https://caganaydinoglu.github.io/gridcharge-dlm/",
+            "description": "Compare uncontrolled charging, equal-share dynamic load management, and a solar and time-of-use dispatch heuristic against an entered static site limit.",
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "USD"
+            }
+          }
+        ]
+      }
+    </script>
   </head>
   <body class="bg-[#F8FAFC] text-[#111827] antialiased selection:bg-sky-100 selection:text-sky-900">
     <div id="root"></div>
+    <noscript>
+      <main>
+        <h1>GridCharge DLM: EV charging load-management screening</h1>
+        <p>
+          Compare EV charging strategies against a site-entered transformer limit using
+          synthetic or imported 15-minute building, solar, tariff, and vehicle-session profiles.
+          This browser tool provides screening estimates; it is not a thermal transformer study
+          or live charger controller.
+        </p>
+        <p><a href="./guide/">Read the engineering guide</a></p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

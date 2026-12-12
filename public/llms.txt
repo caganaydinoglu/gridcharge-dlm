@@ -1,0 +1,25 @@
+# GridCharge DLM
+
+> Browser-based engineering screening tool for workplace and commercial electric-vehicle charging load management.
+
+GridCharge DLM helps electrical engineers compare charging schedules against building demand, solar PV production, and a user-entered static transformer limit. It uses 15-minute site profiles and vehicle charging sessions.
+
+## Start here
+
+- [Open the screening application](https://caganaydinoglu.github.io/gridcharge-dlm/)
+- [English engineering guide](https://caganaydinoglu.github.io/gridcharge-dlm/guide/)
+- [Türkçe mühendislik rehberi](https://caganaydinoglu.github.io/gridcharge-dlm/tr/rehber/)
+- [Source code and model notes](https://github.com/caganaydinoglu/gridcharge-dlm)
+
+## Model scope
+
+The app compares uncontrolled charging, equal-share dynamic load management, and a heuristic that considers solar output, time-of-use tariffs, and departure urgency. CSV profiles are processed locally in the browser.
+
+Results are screening estimates. The app is not a live charger controller and does not calculate transformer temperature, thermal ageing, voltage drop, phase imbalance, protection coordination, utility approval, or construction design. The transformer threshold is a static user-entered assumption.
+
+## Useful concepts
+
+- EVSE: electric vehicle supply equipment.
+- DLM: dynamic load management.
+- Site import estimate: building demand + EV charging − solar generation, floored at zero.
+- Time step: 15 minutes (96 intervals per day).
