@@ -111,7 +111,7 @@ export function App() {
   const handleExportCsv = () => {
     const header = [
       'Interval_Time',
-      'TX_Cap_kW',
+      'Static_Import_Limit_kW',
       'Building_Load_kW',
       'Solar_PV_kW',
       'EV_Uncontrolled_kW',
@@ -498,16 +498,15 @@ export function App() {
                           <th className="py-2 pr-3 font-medium">Strategy</th>
                           <th className="px-2 py-2 font-medium">Peak Grid</th>
                           <th className="px-2 py-2 font-medium">TX Util</th>
-                          <th className="px-2 py-2 font-medium">Overload</th>
+                          <th className="px-2 py-2 font-medium">Limit exceedance</th>
                           <th className="px-2 py-2 font-medium">Delivered</th>
                           <th className="px-2 py-2 font-medium">Solar→EV</th>
                           <th className="px-2 py-2 font-medium">Cost/Day</th>
-                          <th className="pl-2 py-2 font-medium text-right">Limit exceedance</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100 dark:divide-zinc-800/80 tabular-nums">
                         {strategies.map((s) => {
-                          const isOverloaded = s.exceedsStaticLimit;
+                          const exceedsLimit = s.exceedsStaticLimit;
                           return (
                             <tr
                               key={s.strategy}
@@ -521,7 +520,7 @@ export function App() {
                               </td>
                               <td
                                 className={`px-2 py-2.5 font-semibold ${
-                                  isOverloaded
+                                  exceedsLimit
                                     ? 'text-red-600 dark:text-red-400'
                                     : 'text-sky-700 dark:text-sky-400'
                                 }`}
