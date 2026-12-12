@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Download, Moon, Printer, Sun } from 'lucide-react';
+import { Download, FileJson, Moon, Printer, Sun } from 'lucide-react';
 import {
   DEFAULT_CONFIG,
   runSimulation,
@@ -15,6 +15,7 @@ import { MethodologyPanel } from './components/MethodologyPanel';
 import { SingleLineSchematic } from './components/SingleLineSchematic';
 import { SiteTopologyVisual } from './components/SiteTopologyVisual';
 import { GuidePanel } from './components/GuidePanel';
+import { createScenarioReport } from './engine/reportExport';
 
 type ActiveTab = 'overview' | 'bays' | 'guide' | 'methodology';
 
@@ -93,6 +94,20 @@ export function App() {
     }
   };
 
+  const handleExportScenarioReport = () => {
+    const report = createScenarioReport(
+      config,
+      { siteProfile: siteProfile ?? undefined, vehicleSessions: vehicleSessions ?? undefined },
+      result,
+    );
+    const blob = new Blob([report], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'gridcharge-dlm-report-' + config.siteType + '-' + config.transformerKva + 'kva.json';
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
   const handleExportCsv = () => {
     const header = [
       'Interval_Time',
@@ -132,7 +147,7 @@ export function App() {
     a.href = url;
     a.download = `cgn-gridcharge-dlm-${config.siteType}-${config.transformerKva}kva.csv`;
     a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   const activeMetrics = activeDlmView === 'dlm_smart' ? result.dlmSmart : result.dlmEqual;
@@ -148,11 +163,11 @@ export function App() {
         body: `${activeMetrics.label} delivers ${activeMetrics.fulfillmentPct.toFixed(1)}% of requested energy by the modeled departures. Check arrival/departure windows, port count, power limits, and imported site inputs.`,
       };
     }
-    if (result.uncontrolled.requiresTransformerUpgrade && !activeMetrics.requiresTransformerUpgrade) {
+    if (result.uncontrolled.exceedsStaticLimit && !activeMetrics.exceedsStaticLimit) {
       return {
-        tone: 'pass' as const,
-        title: 'Below the entered static limit in this scenario',
-        body: `${activeMetrics.label} lowers modeled peak grid demand from ${result.uncontrolled.peakGridImportKw.toFixed(1)} kW to ${activeMetrics.peakGridImportKw.toFixed(1)} kW. The displayed upgrade-cost difference is a screening estimate from the entered $/kVA assumption, not a quote or engineering approval.`,
+        tone: 'neutral' as const,
+        title: 'Modeled peak is below the entered static limit',
+        body: `${activeMetrics.label} peaks at ${activeMetrics.peakGridImportKw.toFixed(1)} kW against the entered ${result.transformerActiveCapKw.toFixed(1)} kW threshold. This comparison does not establish transformer thermal or equipment suitability.`,
       };
     }
     return {
@@ -263,6 +278,15 @@ export function App() {
 
             <button
               type="button"
+              onClick={handleExportScenarioReport}
+              title="Download a reproducible JSON report. Review imported data before sharing."
+              className="inline-flex items-center gap-1.5 rounded-md border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 px-2.5 py-1.5 text-xs font-medium text-gray-700 dark:text-zinc-200 hover:bg-gray-50 dark:hover:bg-zinc-800 transition"
+            >
+              <FileJson className="h-3.5 w-3.5" />
+              Report JSON
+            </button>
+            <button
+              type="button"
               onClick={handleExportCsv}
               className="inline-flex items-center gap-1.5 rounded-md bg-[#0F2942] dark:bg-zinc-100 px-3 py-1.5 text-xs font-medium text-white dark:text-zinc-950 hover:bg-[#173a5e] dark:hover:bg-zinc-200 transition"
             >
@@ -334,21 +358,20 @@ export function App() {
         <section className="rounded-lg border border-gray-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-gray-200 dark:divide-zinc-800">
           <div className="p-4">
             <div className="text-xs font-medium text-gray-500 dark:text-zinc-400">
-              Modeled upgrade-cost difference
+              Peak margin to entered limit
             </div>
-            <div className="mt-1 text-2xl font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">
-              ${activeMetrics.avoidedCapexUsd.toLocaleString('en-US')}
+            <div className="mt-1 text-2xl font-semibold tabular-nums text-gray-900 dark:text-zinc-100">
+              {result.transformerActiveCapKw - activeMetrics.peakGridImportKw >= 0
+                ? `${(result.transformerActiveCapKw - activeMetrics.peakGridImportKw).toFixed(1)} kW`
+                : `${(activeMetrics.peakGridImportKw - result.transformerActiveCapKw).toFixed(1)} kW over`}
             </div>
             <div className="mt-0.5 text-[11px] text-gray-500 dark:text-zinc-500">
-              {result.uncontrolled.requiresTransformerUpgrade
-                ? `Uncontrolled requires +${result.uncontrolled.requiredUpgradeKva} kVA`
-                : 'Below the entered static limit'}
+              Static screening threshold · not a thermal rating
             </div>
           </div>
-
           <div className="p-4">
             <div className="text-xs font-medium text-gray-500 dark:text-zinc-400">
-              Peak Transformer Utilization
+              Peak vs entered static limit
             </div>
             <div className="mt-1 flex items-baseline gap-2 tabular-nums">
               <span className="text-2xl font-semibold text-gray-900 dark:text-zinc-100">
@@ -359,9 +382,9 @@ export function App() {
               </span>
             </div>
             <div className="mt-0.5 text-[11px] text-gray-500 dark:text-zinc-500">
-              {activeMetrics.overloadIntervals === 0
+              {activeMetrics.limitExceedanceIntervals === 0
                 ? '0 modeled cap exceedances'
-                : `${activeMetrics.overloadIntervals} overload intervals`}
+                : `${activeMetrics.limitExceedanceIntervals} overload intervals`}
             </div>
           </div>
 
@@ -479,12 +502,12 @@ export function App() {
                           <th className="px-2 py-2 font-medium">Delivered</th>
                           <th className="px-2 py-2 font-medium">Solar→EV</th>
                           <th className="px-2 py-2 font-medium">Cost/Day</th>
-                          <th className="pl-2 py-2 font-medium text-right">Modeled CapEx Δ</th>
+                          <th className="pl-2 py-2 font-medium text-right">Limit exceedance</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-gray-100 dark:divide-zinc-800/80 tabular-nums">
                         {strategies.map((s) => {
-                          const isOverloaded = s.requiresTransformerUpgrade;
+                          const isOverloaded = s.exceedsStaticLimit;
                           return (
                             <tr
                               key={s.strategy}
@@ -506,9 +529,9 @@ export function App() {
                                 {s.peakTransformerUtilPct.toFixed(1)}%
                               </td>
                               <td className="px-2 py-2.5">
-                                {s.overloadIntervals > 0 ? (
+                                {s.limitExceedanceIntervals > 0 ? (
                                   <span className="rounded bg-red-50 dark:bg-red-950/60 px-1.5 py-0.5 text-[11px] font-medium text-red-700 dark:text-red-300">
-                                    {s.overloadIntervals} ({(s.overloadIntervals * 0.25).toFixed(1)}h)
+                                    {s.limitExceedanceIntervals} ({(s.limitExceedanceIntervals * 0.25).toFixed(1)}h)
                                   </span>
                                 ) : (
                                   <span className="rounded bg-emerald-50 dark:bg-emerald-950/60 px-1.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
@@ -525,12 +548,7 @@ export function App() {
                               <td className="px-2 py-2.5 text-gray-700 dark:text-zinc-300">
                                 ${s.dailyEnergyCostUsd.toFixed(2)}
                               </td>
-                              <td className="pl-2 py-2.5 text-right font-semibold text-emerald-700 dark:text-emerald-400">
-                                {s.avoidedCapexUsd > 0
-                                  ? `$${s.avoidedCapexUsd.toLocaleString('en-US')}`
-                                  : '—'}
-                              </td>
-                            </tr>
+                                </tr>
                           );
                         })}
                       </tbody>
