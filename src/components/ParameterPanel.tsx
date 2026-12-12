@@ -124,12 +124,12 @@ export const ParameterPanel: React.FC<ParameterPanelProps> = ({ config, onChange
         />
         <NumberInputRow
           label="Static Import Limit"
-          value={config.continuousLimitPct}
+          value={config.staticImportLimitPct}
           unit="%"
           min={75}
           max={95}
           step={1}
-          onChange={(v) => update('continuousLimitPct', v)}
+          onChange={(v) => update('staticImportLimitPct', v)}
         />
         <p className="-mt-2 text-[10px] leading-relaxed text-gray-500 dark:text-zinc-500">
           User-defined comparison threshold only. It does not estimate transformer temperature or thermal loading.
