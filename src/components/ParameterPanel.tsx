@@ -131,6 +131,9 @@ export const ParameterPanel: React.FC<ParameterPanelProps> = ({ config, onChange
           step={1}
           onChange={(v) => update('continuousLimitPct', v)}
         />
+        <p className="-mt-2 text-[10px] leading-relaxed text-gray-500 dark:text-zinc-500">
+          User-defined comparison threshold only. It does not estimate transformer temperature or thermal loading.
+        </p>
         <NumberInputRow
           label="Peak Building Load"
           value={config.peakBuildingLoadKw}
