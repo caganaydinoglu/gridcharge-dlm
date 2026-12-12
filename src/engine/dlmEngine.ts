@@ -334,6 +334,7 @@ function simulateStrategy(
   solarPvs: number[],
   transformerActiveCapKw: number,
   minPilotKw: number,
+  tariffs: number[],
   vehicleSessions?: VehicleSessionInput[],
 ): {
   evLoads: number[];
@@ -385,7 +386,7 @@ function simulateStrategy(
       if (strategy === 'uncontrolled') {
         let stepEvKw = 0;
         for (const v of waiting) {
-          const maxKw = maxAcceptanceKw(v, config.chargerPowerKw);
+          const maxKw = maxAcceptanceKw(v, Math.min(config.chargerPowerKw, v.maxChargeKw));
           const remainingGridKwh = (v.targetEnergyKwh - v.deliveredEnergyKwh) / config.chargerEfficiency;
           const drawKw = Math.min(maxKw, remainingGridKwh / 0.25);
           v.deliveredEnergyKwh += drawKw * 0.25 * config.chargerEfficiency;
@@ -419,7 +420,7 @@ function simulateStrategy(
           }
           evLoads[step] = stepEvKw;
         } else {
-          const { tariff } = getTariffAndCarbon(hour, config);
+          const tariff = tariffs[step];
           const isPeakTariff = tariff >= config.peakRateUsd * 0.95;
 
           const ranked = [...waiting].sort((a, b) => {
@@ -615,6 +616,7 @@ export function runSimulation(config: SimulationConfig, inputs: SimulationInputs
     solarPvs,
     transformerActiveCapKw,
     minPilotKwPerEv,
+    tariffs,
     inputs.vehicleSessions,
   );
   const dlmEq = simulateStrategy(
